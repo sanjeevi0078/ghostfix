@@ -1,0 +1,598 @@
+{
+  "generated_at_utc": "2026-12-28T17:40:09Z",
+  "elapsed_seconds": 757.72,
+  "inputs": [
+    {
+      "path": "data/raw/v2026.12.27-planes-readsb-prod-0.tar.aa",
+      "size_bytes": 2000000000,
+      "sha256": "010f9eb530313ab7cd8df080af39dceec7b833b8ea471caa507935dcc5172750"
+    },
+    {
+      "path": "data/raw/v2026.12.27-planes-readsb-prod-0.tar.ab",
+      "size_bytes": 1480641536,
+      "sha256": "e559e6377867d17b23c9ff129c965d6ee8baef16d74137e7b7b69fe1afe7bd3b"
+    }
+  ],
+  "parameters": {
+    "direct_adsb_sources": [
+      "adsb_icao",
+      "adsb_icao_nt",
+      "adsb_other"
+    ],
+    "carry_forward_max_seconds": 60.0,
+    "cooccurrence_window_seconds": 600.0,
+    "airborne_definition": "altitude != 'ground' (stale flags & 1 and ground points reported separately; non-stale airborne subset also reported)",
+    "cadence_segment_rule": "Consecutive airborne direct-ADS-B points of the same aircraft within a continuous in-region segment (reset on leaving region or flags & 2 new-leg)."
+  },
+  "archive_stats": {
+    "total_tar_members": 59829,
+    "regular_file_members": 59569,
+    "trace_files_parsed": 59516,
+    "trace_files_gzip_compressed": 59516,
+    "trace_files_plain_json": 0,
+    "trace_files_corrupt_or_unreadable": 0,
+    "non_trace_files_skipped": 53,
+    "skipped_by_prefix": {
+      "LICENSE-ODbL.txt": 1,
+      "LICENSE-cc0.txt": 1,
+      "README.txt": 1,
+      "acas": 2,
+      "heatmap": 48
+    },
+    "other_trace_prefixes_seen": {},
+    "traces_empty_or_missing_fields": 0,
+    "traces_touching_target_regions": 6686,
+    "traces_out_of_order": 0,
+    "malformed_trace_entries": 0,
+    "non_adsb_points_with_nic_or_nacp": 155497
+  },
+  "regions": {
+    "india": {
+      "bounds": {
+        "lat_min": 6.0,
+        "lat_max": 37.0,
+        "lon_min": 68.0,
+        "lon_max": 98.0
+      },
+      "aircraft": {
+        "any_point_in_region": 1764,
+        "airborne_adsb": 1745,
+        "airborne_adsb_icao": 1745,
+        "airborne_mlat": 6,
+        "both_adsb_and_mlat_within_10min_sliding": 0,
+        "both_adsb_and_mlat_same_10min_utc_bin": 0
+      },
+      "points_summary": {
+        "total_points_in_region": 1260967,
+        "ground_points": 55342,
+        "stale_points": 63421,
+        "ground_and_stale_overlap": 13066,
+        "null_altitude_points": 86,
+        "airborne_all_sources": 1205625,
+        "airborne_non_stale_all_sources": 1155270,
+        "airborne_adsb_total": 1204907,
+        "airborne_adsb_non_stale": 1154578,
+        "airborne_adsb_stale": 50329,
+        "airborne_adsb_icao": 1204907,
+        "airborne_other_direct_adsb": 0,
+        "ground_adsb": 55342,
+        "airborne_adsb_null_altitude": 86
+      },
+      "points_by_position_source": {
+        "all_points_raw": {
+          "adsb_icao": 1248786,
+          "adsb_icao_nt": 11463,
+          "mlat": 718
+        },
+        "all_points_grouped": {
+          "adsb_icao": 1248786,
+          "mlat": 718,
+          "other_direct_adsb": 11463
+        },
+        "airborne_raw": {
+          "adsb_icao": 1204907,
+          "mlat": 718
+        },
+        "airborne_grouped": {
+          "adsb_icao": 1204907,
+          "mlat": 718
+        },
+        "airborne_non_stale_raw": {
+          "adsb_icao": 1154578,
+          "mlat": 692
+        },
+        "airborne_non_stale_grouped": {
+          "adsb_icao": 1154578,
+          "mlat": 692
+        }
+      },
+      "nic_and_nac_p_on_airborne_adsb": {
+        "denominator_airborne_adsb_points": 1204907,
+        "direct": {
+          "nic": 301289,
+          "nic_pct": 25.005,
+          "nac_p": 298520,
+          "nac_p_pct": 24.775,
+          "both_nic_and_nac_p": 298520,
+          "both_pct": 24.775
+        },
+        "last_known_within_60s": {
+          "nic": 1175707,
+          "nic_pct": 97.577,
+          "nac_p": 1167784,
+          "nac_p_pct": 96.919,
+          "both_nic_and_nac_p": 1167784,
+          "both_pct": 96.919,
+          "carried_forward_only_nic": 874418,
+          "carried_forward_only_nac_p": 869264,
+          "carried_forward_only_both": 869264
+        },
+        "non_stale_subset": {
+          "denominator_airborne_non_stale_adsb_points": 1154578,
+          "direct_nic": 288502,
+          "direct_nac_p": 287583,
+          "direct_both": 287583,
+          "within_60s_nic": 1142137,
+          "within_60s_nac_p": 1136965,
+          "within_60s_both": 1136965
+        }
+      },
+      "cadence_seconds_airborne_adsb": {
+        "between_points": {
+          "count_intervals": 1201292,
+          "median": 6.68,
+          "p25": 2.31,
+          "p75": 18.98
+        },
+        "between_direct_nic_updates": {
+          "count_intervals": 297683,
+          "median": 30.41,
+          "p25": 12.08,
+          "p75": 72.85
+        },
+        "between_direct_nac_p_updates": {
+          "count_intervals": 294915,
+          "median": 30.07,
+          "p25": 12.01,
+          "p75": 72.95
+        },
+        "between_direct_both_nic_and_nac_p_updates": {
+          "count_intervals": 294915,
+          "median": 30.07,
+          "p25": 12.01,
+          "p75": 72.95
+        }
+      },
+      "points_per_utc_hour": {
+        "airborne_adsb": {
+          "00": 28904,
+          "01": 42398,
+          "02": 53057,
+          "03": 50248,
+          "04": 57755,
+          "05": 59991,
+          "06": 58903,
+          "07": 59916,
+          "08": 59194,
+          "09": 59679,
+          "10": 54928,
+          "11": 53966,
+          "12": 54301,
+          "13": 54635,
+          "14": 58759,
+          "15": 62887,
+          "16": 57799,
+          "17": 56705,
+          "18": 43421,
+          "19": 41142,
+          "20": 40154,
+          "21": 31824,
+          "22": 32100,
+          "23": 32241
+        },
+        "all_points": {
+          "00": 30957,
+          "01": 44722,
+          "02": 55251,
+          "03": 52617,
+          "04": 60762,
+          "05": 62518,
+          "06": 61898,
+          "07": 62121,
+          "08": 61280,
+          "09": 61852,
+          "10": 57058,
+          "11": 56306,
+          "12": 56769,
+          "13": 57529,
+          "14": 61766,
+          "15": 65655,
+          "16": 60817,
+          "17": 59495,
+          "18": 45626,
+          "19": 42981,
+          "20": 41637,
+          "21": 33163,
+          "22": 33730,
+          "23": 34457
+        }
+      },
+      "smoke_check_degraded_gps_quality": {
+        "definition": "Aircraft with direct airborne direct-ADS-B nic >= 7 followed at a strictly later timestamp by nic == 0 while airborne inside the region. Called degraded GPS quality, not jamming.",
+        "aircraft_with_direct_nic_airborne": 1742,
+        "aircraft_with_nic_ge_7_airborne": 1707,
+        "aircraft_with_nic_eq_0_airborne": 225,
+        "degraded_gps_quality_aircraft": 172,
+        "degraded_pct_of_nic_ge_7_aircraft": 10.076,
+        "degraded_gps_quality_aircraft_non_stale_only": 154,
+        "degraded_gps_quality_aircraft_prior_nic_ge_7_anywhere": 203
+      }
+    },
+    "baltic": {
+      "bounds": {
+        "lat_min": 53.0,
+        "lat_max": 61.0,
+        "lon_min": 14.0,
+        "lon_max": 31.0
+      },
+      "aircraft": {
+        "any_point_in_region": 1010,
+        "airborne_adsb": 870,
+        "airborne_adsb_icao": 870,
+        "airborne_mlat": 556,
+        "both_adsb_and_mlat_within_10min_sliding": 444,
+        "both_adsb_and_mlat_same_10min_utc_bin": 436
+      },
+      "points_summary": {
+        "total_points_in_region": 877704,
+        "ground_points": 160625,
+        "stale_points": 19168,
+        "ground_and_stale_overlap": 9987,
+        "null_altitude_points": 62,
+        "airborne_all_sources": 717079,
+        "airborne_non_stale_all_sources": 707898,
+        "airborne_adsb_total": 550036,
+        "airborne_adsb_non_stale": 548355,
+        "airborne_adsb_stale": 1681,
+        "airborne_adsb_icao": 550036,
+        "airborne_other_direct_adsb": 0,
+        "ground_adsb": 160624,
+        "airborne_adsb_null_altitude": 62
+      },
+      "points_by_position_source": {
+        "all_points_raw": {
+          "adsb_icao": 620615,
+          "adsb_icao_nt": 90045,
+          "mlat": 167044
+        },
+        "all_points_grouped": {
+          "adsb_icao": 620615,
+          "mlat": 167044,
+          "other_direct_adsb": 90045
+        },
+        "airborne_raw": {
+          "adsb_icao": 550036,
+          "mlat": 167043
+        },
+        "airborne_grouped": {
+          "adsb_icao": 550036,
+          "mlat": 167043
+        },
+        "airborne_non_stale_raw": {
+          "adsb_icao": 548355,
+          "mlat": 159543
+        },
+        "airborne_non_stale_grouped": {
+          "adsb_icao": 548355,
+          "mlat": 159543
+        }
+      },
+      "nic_and_nac_p_on_airborne_adsb": {
+        "denominator_airborne_adsb_points": 550036,
+        "direct": {
+          "nic": 137517,
+          "nic_pct": 25.001,
+          "nac_p": 137445,
+          "nac_p_pct": 24.988,
+          "both_nic_and_nac_p": 137445,
+          "both_pct": 24.988
+        },
+        "last_known_within_60s": {
+          "nic": 547762,
+          "nic_pct": 99.587,
+          "nac_p": 547581,
+          "nac_p_pct": 99.554,
+          "both_nic_and_nac_p": 547581,
+          "both_pct": 99.554,
+          "carried_forward_only_nic": 410245,
+          "carried_forward_only_nac_p": 410136,
+          "carried_forward_only_both": 410136
+        },
+        "non_stale_subset": {
+          "denominator_airborne_non_stale_adsb_points": 548355,
+          "direct_nic": 137076,
+          "direct_nac_p": 137021,
+          "direct_both": 137021,
+          "within_60s_nic": 546744,
+          "within_60s_nac_p": 546592,
+          "within_60s_both": 546592
+        }
+      },
+      "cadence_seconds_airborne_adsb": {
+        "between_points": {
+          "count_intervals": 547945,
+          "median": 3.8,
+          "p25": 1.55,
+          "p75": 10.75
+        },
+        "between_direct_nic_updates": {
+          "count_intervals": 135443,
+          "median": 16.89,
+          "p25": 7.37,
+          "p75": 40.83
+        },
+        "between_direct_nac_p_updates": {
+          "count_intervals": 135371,
+          "median": 16.88,
+          "p25": 7.37,
+          "p75": 40.83
+        },
+        "between_direct_both_nic_and_nac_p_updates": {
+          "count_intervals": 135371,
+          "median": 16.88,
+          "p25": 7.37,
+          "p75": 40.83
+        }
+      },
+      "points_per_utc_hour": {
+        "airborne_adsb": {
+          "00": 397,
+          "01": 461,
+          "02": 1504,
+          "03": 2036,
+          "04": 7922,
+          "05": 17112,
+          "06": 17821,
+          "07": 19546,
+          "08": 25835,
+          "09": 32195,
+          "10": 35942,
+          "11": 40538,
+          "12": 41937,
+          "13": 41739,
+          "14": 37382,
+          "15": 44295,
+          "16": 36182,
+          "17": 29369,
+          "18": 26902,
+          "19": 26764,
+          "20": 23216,
+          "21": 18548,
+          "22": 15302,
+          "23": 7091
+        },
+        "all_points": {
+          "00": 3703,
+          "01": 3584,
+          "02": 5274,
+          "03": 7350,
+          "04": 18404,
+          "05": 40128,
+          "06": 31050,
+          "07": 31026,
+          "08": 40458,
+          "09": 46654,
+          "10": 52303,
+          "11": 58039,
+          "12": 56900,
+          "13": 58902,
+          "14": 57413,
+          "15": 64484,
+          "16": 53819,
+          "17": 43413,
+          "18": 41402,
+          "19": 39880,
+          "20": 42805,
+          "21": 33807,
+          "22": 30777,
+          "23": 16129
+        }
+      },
+      "smoke_check_degraded_gps_quality": {
+        "definition": "Aircraft with direct airborne direct-ADS-B nic >= 7 followed at a strictly later timestamp by nic == 0 while airborne inside the region. Called degraded GPS quality, not jamming.",
+        "aircraft_with_direct_nic_airborne": 864,
+        "aircraft_with_nic_ge_7_airborne": 825,
+        "aircraft_with_nic_eq_0_airborne": 425,
+        "degraded_gps_quality_aircraft": 351,
+        "degraded_pct_of_nic_ge_7_aircraft": 42.545,
+        "degraded_gps_quality_aircraft_non_stale_only": 342,
+        "degraded_gps_quality_aircraft_prior_nic_ge_7_anywhere": 398
+      }
+    },
+    "uk": {
+      "bounds": {
+        "lat_min": 49.0,
+        "lat_max": 61.0,
+        "lon_min": -9.0,
+        "lon_max": 3.0
+      },
+      "aircraft": {
+        "any_point_in_region": 4313,
+        "airborne_adsb": 3846,
+        "airborne_adsb_icao": 3727,
+        "airborne_mlat": 446,
+        "both_adsb_and_mlat_within_10min_sliding": 89,
+        "both_adsb_and_mlat_same_10min_utc_bin": 88
+      },
+      "points_summary": {
+        "total_points_in_region": 4339180,
+        "ground_points": 902014,
+        "stale_points": 62766,
+        "ground_and_stale_overlap": 50748,
+        "null_altitude_points": 2547,
+        "airborne_all_sources": 3437166,
+        "airborne_non_stale_all_sources": 3425148,
+        "airborne_adsb_total": 3253478,
+        "airborne_adsb_non_stale": 3246932,
+        "airborne_adsb_stale": 6546,
+        "airborne_adsb_icao": 3158392,
+        "airborne_other_direct_adsb": 95086,
+        "ground_adsb": 885638,
+        "airborne_adsb_null_altitude": 1813
+      },
+      "points_by_position_source": {
+        "all_points_raw": {
+          "adsb_icao": 3885532,
+          "adsb_icao_nt": 253584,
+          "mlat": 200064
+        },
+        "all_points_grouped": {
+          "adsb_icao": 3885532,
+          "mlat": 200064,
+          "other_direct_adsb": 253584
+        },
+        "airborne_raw": {
+          "adsb_icao": 3158392,
+          "adsb_icao_nt": 95086,
+          "mlat": 183688
+        },
+        "airborne_grouped": {
+          "adsb_icao": 3158392,
+          "mlat": 183688,
+          "other_direct_adsb": 95086
+        },
+        "airborne_non_stale_raw": {
+          "adsb_icao": 3153214,
+          "adsb_icao_nt": 93718,
+          "mlat": 178216
+        },
+        "airborne_non_stale_grouped": {
+          "adsb_icao": 3153214,
+          "mlat": 178216,
+          "other_direct_adsb": 93718
+        }
+      },
+      "nic_and_nac_p_on_airborne_adsb": {
+        "denominator_airborne_adsb_points": 3253478,
+        "direct": {
+          "nic": 813497,
+          "nic_pct": 25.004,
+          "nac_p": 813065,
+          "nac_p_pct": 24.991,
+          "both_nic_and_nac_p": 813065,
+          "both_pct": 24.991
+        },
+        "last_known_within_60s": {
+          "nic": 3248839,
+          "nic_pct": 99.857,
+          "nac_p": 3247834,
+          "nac_p_pct": 99.827,
+          "both_nic_and_nac_p": 3247834,
+          "both_pct": 99.827,
+          "carried_forward_only_nic": 2435342,
+          "carried_forward_only_nac_p": 2434769,
+          "carried_forward_only_both": 2434769
+        },
+        "non_stale_subset": {
+          "denominator_airborne_non_stale_adsb_points": 3246932,
+          "direct_nic": 811617,
+          "direct_nac_p": 811372,
+          "direct_both": 811372,
+          "within_60s_nic": 3244386,
+          "within_60s_nac_p": 3243635,
+          "within_60s_both": 3243635
+        }
+      },
+      "cadence_seconds_airborne_adsb": {
+        "between_points": {
+          "count_intervals": 3243932,
+          "median": 3.56,
+          "p25": 1.49,
+          "p75": 8.61
+        },
+        "between_direct_nic_updates": {
+          "count_intervals": 803992,
+          "median": 16.31,
+          "p25": 6.98,
+          "p75": 33.63
+        },
+        "between_direct_nac_p_updates": {
+          "count_intervals": 803560,
+          "median": 16.31,
+          "p25": 6.98,
+          "p75": 33.62
+        },
+        "between_direct_both_nic_and_nac_p_updates": {
+          "count_intervals": 803560,
+          "median": 16.31,
+          "p25": 6.98,
+          "p75": 33.62
+        }
+      },
+      "points_per_utc_hour": {
+        "airborne_adsb": {
+          "00": 36300,
+          "01": 24117,
+          "02": 12585,
+          "03": 16561,
+          "04": 31415,
+          "05": 50189,
+          "06": 132097,
+          "07": 160742,
+          "08": 171155,
+          "09": 184014,
+          "10": 209838,
+          "11": 234954,
+          "12": 242449,
+          "13": 230840,
+          "14": 227062,
+          "15": 201727,
+          "16": 171574,
+          "17": 168264,
+          "18": 160272,
+          "19": 151940,
+          "20": 147690,
+          "21": 126019,
+          "22": 98590,
+          "23": 63084
+        },
+        "all_points": {
+          "00": 53833,
+          "01": 38142,
+          "02": 21499,
+          "03": 25558,
+          "04": 42621,
+          "05": 66142,
+          "06": 170834,
+          "07": 206167,
+          "08": 218470,
+          "09": 243999,
+          "10": 280283,
+          "11": 313093,
+          "12": 323910,
+          "13": 311845,
+          "14": 297829,
+          "15": 264238,
+          "16": 226703,
+          "17": 216769,
+          "18": 206752,
+          "19": 202295,
+          "20": 195018,
+          "21": 171409,
+          "22": 140578,
+          "23": 101193
+        }
+      },
+      "smoke_check_degraded_gps_quality": {
+        "definition": "Aircraft with direct airborne direct-ADS-B nic >= 7 followed at a strictly later timestamp by nic == 0 while airborne inside the region. Called degraded GPS quality, not jamming.",
+        "aircraft_with_direct_nic_airborne": 3833,
+        "aircraft_with_nic_ge_7_airborne": 3600,
+        "aircraft_with_nic_eq_0_airborne": 185,
+        "degraded_gps_quality_aircraft": 41,
+        "degraded_pct_of_nic_ge_7_aircraft": 1.139,
+        "degraded_gps_quality_aircraft_non_stale_only": 38,
+        "degraded_gps_quality_aircraft_prior_nic_ge_7_anywhere": 54
+      }
+    }
+  }
+}
