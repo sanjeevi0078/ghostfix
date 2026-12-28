@@ -1,0 +1,21 @@
+# Raw downloaded archives and extracted data (never commit raw data)
+data/
+*.tar
+*.tar.aa
+*.tar.ab
+*.tar.gz
+*.gz
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Java / Maven (for Phase 1 Step 1+)
+target/
+
+# OS / Editor
+.DS_Store
+.idea/
+.vscode/
