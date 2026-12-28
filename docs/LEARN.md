@@ -106,7 +106,7 @@ Builds a small multi-entry tar archive in memory using `TarArchiveOutputStream`,
 Unit tests for per-point region filtering, ground/stale separation, direct vs. ≤60 s carried-forward `nic`, MLAT isolation, single degraded GPS quality (`nic >= 7 → nic = 0`), and sustained degraded GPS quality (≥3 consecutive `nic = 0` spanning ≥60 s).
 
 ### 14. `com/ghostfix/detect/PositionJumpDetectorTest.java`
-Seven specification tests for `PositionJumpDetector`, annotated with `@Tag("todo")` at the class level so `./mvnw test` skips them while `./mvnw test -Ptodo-tests` runs them:
+Eleven specification tests for `PositionJumpDetector`, annotated with `@Tag("todo")` at the class level so `./mvnw test` skips them while `./mvnw test -Ptodo-tests` runs them:
 1. `normalFlightProducesNoCandidates`
 2. `impossibleJumpProducesCandidate`
 3. `longGapWithPlausibleDistanceProducesNoCandidates`
@@ -114,3 +114,7 @@ Seven specification tests for `PositionJumpDetector`, annotated with `@Tag("todo
 5. `missingGroundSpeedDoesNotThrow`
 6. `jumpBackToTrueTrackProducesCandidates`
 7. `smallPositionNoiseAtVeryShortIntervalProducesNoCandidates`
+8. `farAwayMlatPointBetweenNormalAdsbPointsProducesNoCandidate`
+9. `groundPointAndNullCoordinatesAreSkippedWithoutThrowing`
+10. `missingGroundSpeedWithImpossibleJumpIsStillFlagged`
+11. `duplicateTimestampsWithDifferentPositionsDoNotThrowOrDivideByZero`

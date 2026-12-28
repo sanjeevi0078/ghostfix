@@ -124,6 +124,68 @@ class PositionJumpDetectorTest {
                 "Small position noise over a very short interval should not be flagged as an impossible jump");
     }
 
+    @Test
+    void farAwayMlatPointBetweenNormalAdsbPointsProducesNoCandidate() {
+        // Normal airborne ADS-B cruise (~2.31 km over 10 s at 450 kt) with a far-away MLAT point in between
+        AircraftTrack track = new AircraftTrack("4ca107", 1000.0, List.of(
+                point(1000.0, 58.0000, 20.0, 450.0),
+                new PositionPoint(1005.0, 61.0000, 25.0, 35000.0, false, 450.0, false, false, null, null, "mlat"),
+                point(1010.0, 58.0208, 20.0, 450.0)
+        ));
+
+        List<DetectionCandidate> candidates = detector.detect(track);
+        assertTrue(candidates.isEmpty(),
+                "Only airborne direct ADS-B points should be compared; an MLAT point must not cause a candidate");
+    }
+
+    @Test
+    void groundPointAndNullCoordinatesAreSkippedWithoutThrowing() {
+        // Normal airborne ADS-B cruise with a far-away ground point and a null-coordinate point in between
+        AircraftTrack track = new AircraftTrack("4ca108", 1000.0, List.of(
+                point(1000.0, 58.0000, 20.0, 450.0),
+                new PositionPoint(1004.0, 60.5000, 22.0, null, true, 10.0, false, false, 8, 9, "adsb_icao"),
+                new PositionPoint(1007.0, null, null, 35000.0, false, 450.0, false, false, 8, 9, "adsb_icao"),
+                point(1010.0, 58.0208, 20.0, 450.0)
+        ));
+
+        List<DetectionCandidate> candidates = assertDoesNotThrow(() -> detector.detect(track));
+        assertTrue(candidates.isEmpty(),
+                "Ground points and points with null coordinates must be skipped without throwing");
+    }
+
+    @Test
+    void missingGroundSpeedWithImpossibleJumpIsStillFlagged() {
+        // Jumps ~200 km north in 5 s while groundSpeed is missing (null)
+        AircraftTrack track = new AircraftTrack("4ca109", 1000.0, List.of(
+                point(1000.0, 58.0000, 20.0, null),
+                point(1005.0, 58.0104, 20.0, null),
+                point(1010.0, 59.8104, 20.0, null),
+                point(1015.0, 59.8208, 20.0, null)
+        ));
+
+        List<DetectionCandidate> candidates = detector.detect(track);
+        assertEquals(1, candidates.size(),
+                "A 200 km jump in 5 s should still be flagged even when groundSpeed is missing");
+        DetectionCandidate candidate = candidates.get(0);
+        assertEquals("4ca109", candidate.icao());
+        assertEquals(1010.0, candidate.time());
+        assertEquals(59.8104, candidate.lat());
+        assertEquals(20.0, candidate.lon());
+    }
+
+    @Test
+    void duplicateTimestampsWithDifferentPositionsDoNotThrowOrDivideByZero() {
+        AircraftTrack track = new AircraftTrack("4ca110", 1000.0, List.of(
+                point(1000.0, 58.0000, 20.0, 450.0),
+                point(1005.0, 58.0104, 20.0, 450.0),
+                point(1005.0, 58.0110, 20.0010, 450.0),
+                point(1010.0, 58.0208, 20.0, 450.0)
+        ));
+
+        List<DetectionCandidate> candidates = assertDoesNotThrow(() -> detector.detect(track));
+        assertNotNull(candidates);
+    }
+
     private static PositionPoint point(double time, double lat, double lon, Double groundSpeed) {
         return new PositionPoint(time, lat, lon, 35000.0, false, groundSpeed, false, false, 8, 9, "adsb_icao");
     }

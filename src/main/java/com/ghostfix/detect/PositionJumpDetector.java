@@ -10,11 +10,15 @@ import java.util.List;
  *
  * <p><strong>Contract:</strong>
  * <ul>
- *   <li>Inspect consecutive points along {@link AircraftTrack#points()}.</li>
+ *   <li>Compare only airborne, direct ADS-B points that have non-null coordinates.</li>
+ *   <li>Skip non-ADS-B points (such as {@code mlat}), {@code "ground"} points, and points with
+ *       {@code null} coordinates without throwing.</li>
  *   <li>Return each flagged point as a {@link DetectionCandidate} (never label results as
  *       confirmed spoofing).</li>
- *   <li>Handle edge cases safely without throwing: missing coordinates, missing ground speed,
- *       duplicate timestamps, long time gaps with plausible travel distances, jumps back toward
+ *   <li>Handle edge cases safely without throwing or dividing by zero: missing ground speed
+ *       (an obviously impossible jump such as 200 km in 5 s is still flagged even when ground
+ *       speed is {@code null}), duplicate timestamps (including identical timestamps with
+ *       different positions), long time gaps with plausible travel distances, jumps back toward
  *       the true track, and small position jitter over very short intervals.</li>
  * </ul>
  */
