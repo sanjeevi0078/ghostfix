@@ -32,6 +32,7 @@ import sys
 import tarfile
 import time
 from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -54,6 +55,8 @@ DIRECT_ADSB_SOURCES: frozenset[str] = frozenset({
 
 CARRY_FORWARD_MAX_SECONDS: float = 60.0
 COOCCURRENCE_WINDOW_SECONDS: float = 600.0  # 10 minutes
+SUSTAINED_NIC0_MIN_READINGS: int = 3
+SUSTAINED_NIC0_MIN_SPAN_SECONDS: float = 60.0
 GZIP_MAGIC: bytes = b"\x1f\x8b"
 
 
@@ -170,6 +173,8 @@ def make_region_accumulator() -> dict[str, Any]:
         "aircraft_airborne_adsb": 0,
         "aircraft_airborne_adsb_icao": 0,
         "aircraft_airborne_mlat": 0,
+        "aircraft_both_airborne_adsb_and_mlat": 0,
+        "aircraft_both_airborne_adsb_and_mlat_with_degraded_nic": 0,
         "aircraft_adsb_and_mlat_10m_sliding": 0,
         "aircraft_adsb_and_mlat_10m_fixed_bin": 0,
         "aircraft_with_direct_nic_airborne": 0,
@@ -178,6 +183,7 @@ def make_region_accumulator() -> dict[str, Any]:
         "degraded_gps_quality_aircraft": 0,
         "degraded_gps_quality_aircraft_non_stale_only": 0,
         "degraded_gps_quality_aircraft_prior_anywhere": 0,
+        "sustained_degraded_gps_quality_aircraft": 0,
         # Point totals and ground/stale separation
         "total_points": 0,
         "ground_points": 0,
@@ -229,6 +235,31 @@ def make_region_accumulator() -> dict[str, Any]:
     }
 
 
+def make_worker_trace_stats() -> dict[str, int]:
+    return {
+        "trace_files_parsed": 0,
+        "trace_files_gzip_compressed": 0,
+        "trace_files_plain_json": 0,
+        "trace_files_corrupt_or_unreadable": 0,
+        "traces_empty_or_missing_fields": 0,
+        "traces_touching_target_regions": 0,
+        "traces_out_of_order": 0,
+        "malformed_trace_entries": 0,
+        "non_adsb_points_with_nic_or_nacp": 0,
+    }
+
+
+def merge_region_accumulators(dst: dict[str, Any], src: dict[str, Any]) -> None:
+    for key, val in src.items():
+        if isinstance(val, Counter):
+            dst[key].update(val)
+        elif isinstance(val, list):
+            for i, x in enumerate(val):
+                dst[key][i] += x
+        else:
+            dst[key] += val
+
+
 def point_in_any_region(lat: float, lon: float) -> bool:
     if 6.0 <= lat <= 37.0 and 68.0 <= lon <= 98.0:
         return True
@@ -242,12 +273,12 @@ def point_in_any_region(lat: float, lon: float) -> bool:
 def process_trace(
     data: dict[str, Any],
     region_stats: dict[str, dict[str, Any]],
-    archive_stats: dict[str, Any],
+    trace_stats: dict[str, int],
 ) -> None:
     base_ts = data.get("timestamp")
     trace = data.get("trace")
     if not isinstance(base_ts, (int, float)) or not isinstance(trace, list) or not trace:
-        archive_stats["traces_empty_or_missing_fields"] += 1
+        trace_stats["traces_empty_or_missing_fields"] += 1
         return
 
     # Fast check: does any point fall in India, Baltic, or UK?
@@ -264,7 +295,7 @@ def process_trace(
     if not touches_any:
         return
 
-    archive_stats["traces_touching_target_regions"] += 1
+    trace_stats["traces_touching_target_regions"] += 1
 
     # Extract points and check chronological order
     points: list[tuple[float, float | None, float | None, Any, int | None, Any, str | None]] = []
@@ -272,11 +303,11 @@ def process_trace(
     out_of_order = False
     for entry in trace:
         if not isinstance(entry, list) or len(entry) < 3:
-            archive_stats["malformed_trace_entries"] += 1
+            trace_stats["malformed_trace_entries"] += 1
             continue
         dt_offset = entry[0]
         if not isinstance(dt_offset, (int, float)):
-            archive_stats["malformed_trace_entries"] += 1
+            trace_stats["malformed_trace_entries"] += 1
             continue
         t = float(base_ts) + float(dt_offset)
         if prev_t is not None and t < prev_t:
@@ -292,7 +323,7 @@ def process_trace(
         points.append((t, lat, lon, alt, flags, ac_obj, pos_src))
 
     if out_of_order:
-        archive_stats["traces_out_of_order"] += 1
+        trace_stats["traces_out_of_order"] += 1
         points.sort(key=lambda x: x[0])
 
     # Per-aircraft carry-forward state (updated ONLY from direct ADS-B sources)
@@ -325,6 +356,11 @@ def process_trace(
             "degraded_in_region": False,
             "degraded_non_stale_only": False,
             "degraded_prior_anywhere": False,
+            # Sustained degraded GPS quality: >=3 consecutive direct nic == 0
+            # spanning >=60s after a nic >= 7 in region
+            "nic0_run_count": 0,
+            "nic0_run_start_t": None,
+            "sustained_degraded": False,
         }
 
     for t, lat, lon, alt, flags, ac_obj, pos_src in points:
@@ -343,7 +379,7 @@ def process_trace(
             if is_valid_int(raw_nac_p):
                 direct_nac_p = raw_nac_p
             if not is_direct_adsb and (direct_nic is not None or direct_nac_p is not None):
-                archive_stats["non_adsb_points_with_nic_or_nacp"] += 1
+                trace_stats["non_adsb_points_with_nic_or_nacp"] += 1
 
         # Update carry-forward ONLY from direct ADS-B points (never MLAT/TIS-B/etc.)
         if is_direct_adsb:
@@ -505,7 +541,7 @@ def process_trace(
                     if not has_direct_both:
                         acc["nic_nacp_carried_only_60s_both"] += 1
 
-                # Smoke check: degraded GPS quality (nic >= 7 then later nic == 0 while airborne)
+                # Smoke check: degraded GPS quality (single nic=0 and sustained >=3 consecutive nic=0 spanning >=60s)
                 if has_direct_nic:
                     st["has_direct_nic"] = True
                     if direct_nic >= 7:
@@ -513,10 +549,19 @@ def process_trace(
                             st["seen_nic_ge7_t"] = t
                         if not is_stale and st["seen_nic_ge7_non_stale_t"] is None:
                             st["seen_nic_ge7_non_stale_t"] = t
+
                     if direct_nic == 0:
                         st["seen_nic_eq0"] = True
                         if st["seen_nic_ge7_t"] is not None and t > st["seen_nic_ge7_t"]:
                             st["degraded_in_region"] = True
+                            if st["nic0_run_count"] == 0:
+                                st["nic0_run_start_t"] = t
+                            st["nic0_run_count"] += 1
+                            if (
+                                st["nic0_run_count"] >= SUSTAINED_NIC0_MIN_READINGS
+                                and (t - st["nic0_run_start_t"]) >= SUSTAINED_NIC0_MIN_SPAN_SECONDS
+                            ):
+                                st["sustained_degraded"] = True
                         if (
                             not is_stale
                             and st["seen_nic_ge7_non_stale_t"] is not None
@@ -528,6 +573,10 @@ def process_trace(
                             and t > seen_airborne_nic_ge7_anywhere_t
                         ):
                             st["degraded_prior_anywhere"] = True
+                    else:
+                        # Any direct non-zero nic breaks a consecutive nic=0 run
+                        st["nic0_run_count"] = 0
+                        st["nic0_run_start_t"] = None
 
             elif pos_src == "mlat":
                 st["airborne_mlat"] = True
@@ -553,6 +602,10 @@ def process_trace(
             acc["aircraft_airborne_adsb_icao"] += 1
         if st["airborne_mlat"]:
             acc["aircraft_airborne_mlat"] += 1
+        if st["airborne_adsb"] and st["airborne_mlat"]:
+            acc["aircraft_both_airborne_adsb_and_mlat"] += 1
+            if st["degraded_in_region"]:
+                acc["aircraft_both_airborne_adsb_and_mlat_with_degraded_nic"] += 1
         if st["cooccur_sliding"]:
             acc["aircraft_adsb_and_mlat_10m_sliding"] += 1
         if st["adsb_bins"] and st["mlat_bins"] and (st["adsb_bins"] & st["mlat_bins"]):
@@ -569,6 +622,33 @@ def process_trace(
             acc["degraded_gps_quality_aircraft_non_stale_only"] += 1
         if st["degraded_prior_anywhere"]:
             acc["degraded_gps_quality_aircraft_prior_anywhere"] += 1
+        if st["sustained_degraded"]:
+            acc["sustained_degraded_gps_quality_aircraft"] += 1
+
+
+def process_raw_batch(raw_blobs: list[bytes]) -> tuple[dict[str, dict[str, Any]], dict[str, int]]:
+    """Worker entrypoint: decompress, parse, and aggregate a batch of raw trace files."""
+    region_stats = {rname: make_region_accumulator() for rname in REGIONS}
+    trace_stats = make_worker_trace_stats()
+    for raw_bytes in raw_blobs:
+        try:
+            if raw_bytes[:2] == GZIP_MAGIC:
+                trace_stats["trace_files_gzip_compressed"] += 1
+                payload = gzip.decompress(raw_bytes)
+            else:
+                trace_stats["trace_files_plain_json"] += 1
+                payload = raw_bytes
+            data = json.loads(payload)
+        except Exception:
+            trace_stats["trace_files_corrupt_or_unreadable"] += 1
+            continue
+
+        trace_stats["trace_files_parsed"] += 1
+        if isinstance(data, dict):
+            process_trace(data, region_stats, trace_stats)
+        else:
+            trace_stats["traces_empty_or_missing_fields"] += 1
+    return region_stats, trace_stats
 
 
 def is_trace_member(name: str) -> bool:
@@ -609,6 +689,10 @@ def finalize_region(rname: str, bounds: tuple[float, float, float, float], acc: 
             "airborne_adsb": acc["aircraft_airborne_adsb"],
             "airborne_adsb_icao": acc["aircraft_airborne_adsb_icao"],
             "airborne_mlat": acc["aircraft_airborne_mlat"],
+            "both_airborne_adsb_and_mlat": acc["aircraft_both_airborne_adsb_and_mlat"],
+            "both_airborne_adsb_and_mlat_with_degraded_nic": acc[
+                "aircraft_both_airborne_adsb_and_mlat_with_degraded_nic"
+            ],
             "both_adsb_and_mlat_within_10min_sliding": acc["aircraft_adsb_and_mlat_10m_sliding"],
             "both_adsb_and_mlat_same_10min_utc_bin": acc["aircraft_adsb_and_mlat_10m_fixed_bin"],
         },
@@ -707,12 +791,24 @@ def finalize_region(rname: str, bounds: tuple[float, float, float, float], acc: 
                 "timestamp by nic == 0 while airborne inside the region. "
                 "Called degraded GPS quality, not jamming."
             ),
+            "sustained_definition": (
+                "At least 3 consecutive direct airborne direct-ADS-B nic == 0 readings spanning at "
+                "least 60 seconds, after an airborne direct-ADS-B nic >= 7 inside the region. "
+                "Called sustained degraded GPS quality, not jamming."
+            ),
             "aircraft_with_direct_nic_airborne": acc["aircraft_with_direct_nic_airborne"],
             "aircraft_with_nic_ge_7_airborne": acc["aircraft_with_nic_ge_7_airborne"],
             "aircraft_with_nic_eq_0_airborne": acc["aircraft_with_nic_eq_0_airborne"],
             "degraded_gps_quality_aircraft": acc["degraded_gps_quality_aircraft"],
             "degraded_pct_of_nic_ge_7_aircraft": pct(
                 acc["degraded_gps_quality_aircraft"], acc["aircraft_with_nic_ge_7_airborne"]
+            ),
+            "sustained_degraded_gps_quality_aircraft": acc[
+                "sustained_degraded_gps_quality_aircraft"
+            ],
+            "sustained_degraded_pct_of_nic_ge_7_aircraft": pct(
+                acc["sustained_degraded_gps_quality_aircraft"],
+                acc["aircraft_with_nic_ge_7_airborne"],
             ),
             "degraded_gps_quality_aircraft_non_stale_only": acc[
                 "degraded_gps_quality_aircraft_non_stale_only"
@@ -753,6 +849,18 @@ def main() -> int:
         help="Compute and record SHA-256 of each input archive part in the output JSON.",
     )
     parser.add_argument(
+        "--workers",
+        type=int,
+        default=min(8, os.cpu_count() or 1),
+        help="Worker processes for parallel gzip/JSON parsing (default: min(8, CPU count)).",
+    )
+    parser.add_argument(
+        "--batch-size",
+        type=int,
+        default=250,
+        help="Number of raw trace files per worker batch when --workers > 1 (default: 250).",
+    )
+    parser.add_argument(
         "--progress-every",
         type=int,
         default=25000,
@@ -782,84 +890,145 @@ def main() -> int:
         input_meta.append(entry)
 
     region_stats = {rname: make_region_accumulator() for rname in REGIONS}
-    archive_stats: dict[str, Any] = {
+    trace_stats = make_worker_trace_stats()
+    archive_meta: dict[str, Any] = {
         "total_tar_members": 0,
         "regular_file_members": 0,
-        "trace_files_parsed": 0,
-        "trace_files_gzip_compressed": 0,
-        "trace_files_plain_json": 0,
-        "trace_files_corrupt_or_unreadable": 0,
         "non_trace_files_skipped": 0,
         "skipped_by_prefix": Counter(),
         "other_trace_prefixes_seen": Counter(),
-        "traces_empty_or_missing_fields": 0,
-        "traces_touching_target_regions": 0,
-        "traces_out_of_order": 0,
-        "malformed_trace_entries": 0,
-        "non_adsb_points_with_nic_or_nacp": 0,
     }
 
     t0 = time.monotonic()
+    next_progress = args.progress_every if args.progress_every > 0 else 0
+
+    def maybe_log_progress() -> None:
+        nonlocal next_progress
+        if next_progress and trace_stats["trace_files_parsed"] >= next_progress:
+            elapsed = time.monotonic() - t0
+            print(
+                f"Processed {trace_stats['trace_files_parsed']:,} traces "
+                f"({trace_stats['traces_touching_target_regions']:,} touching regions) "
+                f"in {elapsed:.1f}s...",
+                file=sys.stderr,
+            )
+            while next_progress <= trace_stats["trace_files_parsed"]:
+                next_progress += args.progress_every
+
+    def merge_worker_result(worker_regions: dict[str, dict[str, Any]], worker_traces: dict[str, int]) -> None:
+        for rname in REGIONS:
+            merge_region_accumulators(region_stats[rname], worker_regions[rname])
+        for k, v in worker_traces.items():
+            trace_stats[k] += v
+        maybe_log_progress()
+
     raw_stream = MultiFileStream(parts)
     buffered = io.BufferedReader(raw_stream, buffer_size=1024 * 1024)
+    workers = max(1, args.workers)
+    batch_size = max(1, args.batch_size)
     try:
         with tarfile.open(fileobj=buffered, mode="r|") as tar:
-            for member in tar:
-                archive_stats["total_tar_members"] += 1
-                if not member.isfile():
-                    continue
-                archive_stats["regular_file_members"] += 1
-                norm_name = member.name.lstrip("./")
-                if not is_trace_member(norm_name):
-                    archive_stats["non_trace_files_skipped"] += 1
-                    top = norm_name.split("/", 1)[0]
-                    archive_stats["skipped_by_prefix"][top] += 1
-                    if norm_name.startswith("traces/"):
-                        base = os.path.basename(norm_name)
-                        parts_name = base.split("_", 2)
-                        prefix = "_".join(parts_name[:2]) if len(parts_name) >= 2 else base
-                        archive_stats["other_trace_prefixes_seen"][prefix] += 1
-                    continue
+            if workers == 1:
+                for member in tar:
+                    archive_meta["total_tar_members"] += 1
+                    if not member.isfile():
+                        continue
+                    archive_meta["regular_file_members"] += 1
+                    norm_name = member.name.lstrip("./")
+                    if not is_trace_member(norm_name):
+                        archive_meta["non_trace_files_skipped"] += 1
+                        top = norm_name.split("/", 1)[0]
+                        archive_meta["skipped_by_prefix"][top] += 1
+                        if norm_name.startswith("traces/"):
+                            base = os.path.basename(norm_name)
+                            parts_name = base.split("_", 2)
+                            prefix = "_".join(parts_name[:2]) if len(parts_name) >= 2 else base
+                            archive_meta["other_trace_prefixes_seen"][prefix] += 1
+                        continue
 
-                fobj = tar.extractfile(member)
-                if fobj is None:
-                    archive_stats["trace_files_corrupt_or_unreadable"] += 1
-                    continue
-                raw_bytes = fobj.read()
-                try:
-                    if raw_bytes[:2] == GZIP_MAGIC:
-                        archive_stats["trace_files_gzip_compressed"] += 1
-                        payload = gzip.decompress(raw_bytes)
+                    fobj = tar.extractfile(member)
+                    if fobj is None:
+                        trace_stats["trace_files_corrupt_or_unreadable"] += 1
+                        continue
+                    raw_bytes = fobj.read()
+                    try:
+                        if raw_bytes[:2] == GZIP_MAGIC:
+                            trace_stats["trace_files_gzip_compressed"] += 1
+                            payload = gzip.decompress(raw_bytes)
+                        else:
+                            trace_stats["trace_files_plain_json"] += 1
+                            payload = raw_bytes
+                        data = json.loads(payload)
+                    except Exception:
+                        trace_stats["trace_files_corrupt_or_unreadable"] += 1
+                        continue
+
+                    trace_stats["trace_files_parsed"] += 1
+                    if isinstance(data, dict):
+                        process_trace(data, region_stats, trace_stats)
                     else:
-                        archive_stats["trace_files_plain_json"] += 1
-                        payload = raw_bytes
-                    data = json.loads(payload)
-                except Exception:
-                    archive_stats["trace_files_corrupt_or_unreadable"] += 1
-                    continue
+                        trace_stats["traces_empty_or_missing_fields"] += 1
+                    maybe_log_progress()
+            else:
+                max_in_flight = workers * 2
+                pending = []
+                batch: list[bytes] = []
+                with ProcessPoolExecutor(max_workers=workers) as pool:
+                    for member in tar:
+                        archive_meta["total_tar_members"] += 1
+                        if not member.isfile():
+                            continue
+                        archive_meta["regular_file_members"] += 1
+                        norm_name = member.name.lstrip("./")
+                        if not is_trace_member(norm_name):
+                            archive_meta["non_trace_files_skipped"] += 1
+                            top = norm_name.split("/", 1)[0]
+                            archive_meta["skipped_by_prefix"][top] += 1
+                            if norm_name.startswith("traces/"):
+                                base = os.path.basename(norm_name)
+                                parts_name = base.split("_", 2)
+                                prefix = "_".join(parts_name[:2]) if len(parts_name) >= 2 else base
+                                archive_meta["other_trace_prefixes_seen"][prefix] += 1
+                            continue
 
-                archive_stats["trace_files_parsed"] += 1
-                if isinstance(data, dict):
-                    process_trace(data, region_stats, archive_stats)
-                else:
-                    archive_stats["traces_empty_or_missing_fields"] += 1
-
-                if args.progress_every > 0 and archive_stats["trace_files_parsed"] % args.progress_every == 0:
-                    elapsed = time.monotonic() - t0
-                    print(
-                        f"Processed {archive_stats['trace_files_parsed']:,} traces "
-                        f"({archive_stats['traces_touching_target_regions']:,} touching regions) "
-                        f"in {elapsed:.1f}s...",
-                        file=sys.stderr,
-                    )
+                        fobj = tar.extractfile(member)
+                        if fobj is None:
+                            trace_stats["trace_files_corrupt_or_unreadable"] += 1
+                            continue
+                        batch.append(fobj.read())
+                        if len(batch) >= batch_size:
+                            pending.append(pool.submit(process_raw_batch, batch))
+                            batch = []
+                            while len(pending) >= max_in_flight:
+                                fut = pending.pop(0)
+                                w_reg, w_tr = fut.result()
+                                merge_worker_result(w_reg, w_tr)
+                    if batch:
+                        pending.append(pool.submit(process_raw_batch, batch))
+                        batch = []
+                    for fut in pending:
+                        w_reg, w_tr = fut.result()
+                        merge_worker_result(w_reg, w_tr)
     finally:
         buffered.close()
 
     elapsed_total = round(time.monotonic() - t0, 2)
-    archive_stats["skipped_by_prefix"] = dict(sorted(archive_stats["skipped_by_prefix"].items()))
-    archive_stats["other_trace_prefixes_seen"] = dict(
-        sorted(archive_stats["other_trace_prefixes_seen"].items())
-    )
+    archive_stats = {
+        "total_tar_members": archive_meta["total_tar_members"],
+        "regular_file_members": archive_meta["regular_file_members"],
+        "trace_files_parsed": trace_stats["trace_files_parsed"],
+        "trace_files_gzip_compressed": trace_stats["trace_files_gzip_compressed"],
+        "trace_files_plain_json": trace_stats["trace_files_plain_json"],
+        "trace_files_corrupt_or_unreadable": trace_stats["trace_files_corrupt_or_unreadable"],
+        "non_trace_files_skipped": archive_meta["non_trace_files_skipped"],
+        "skipped_by_prefix": dict(sorted(archive_meta["skipped_by_prefix"].items())),
+        "other_trace_prefixes_seen": dict(sorted(archive_meta["other_trace_prefixes_seen"].items())),
+        "traces_empty_or_missing_fields": trace_stats["traces_empty_or_missing_fields"],
+        "traces_touching_target_regions": trace_stats["traces_touching_target_regions"],
+        "traces_out_of_order": trace_stats["traces_out_of_order"],
+        "malformed_trace_entries": trace_stats["malformed_trace_entries"],
+        "non_adsb_points_with_nic_or_nacp": trace_stats["non_adsb_points_with_nic_or_nacp"],
+    }
 
     result = {
         "generated_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -869,6 +1038,8 @@ def main() -> int:
             "direct_adsb_sources": sorted(DIRECT_ADSB_SOURCES),
             "carry_forward_max_seconds": CARRY_FORWARD_MAX_SECONDS,
             "cooccurrence_window_seconds": COOCCURRENCE_WINDOW_SECONDS,
+            "sustained_nic0_min_readings": SUSTAINED_NIC0_MIN_READINGS,
+            "sustained_nic0_min_span_seconds": SUSTAINED_NIC0_MIN_SPAN_SECONDS,
             "airborne_definition": (
                 "altitude != 'ground' (stale flags & 1 and ground points reported separately; "
                 "non-stale airborne subset also reported)"

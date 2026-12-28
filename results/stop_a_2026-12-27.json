@@ -1,6 +1,6 @@
 {
-  "generated_at_utc": "2026-12-28T17:40:09Z",
-  "elapsed_seconds": 757.72,
+  "generated_at_utc": "2026-12-28T18:17:13Z",
+  "elapsed_seconds": 300.44,
   "inputs": [
     {
       "path": "data/raw/v2026.12.27-planes-readsb-prod-0.tar.aa",
@@ -21,6 +21,8 @@
     ],
     "carry_forward_max_seconds": 60.0,
     "cooccurrence_window_seconds": 600.0,
+    "sustained_nic0_min_readings": 3,
+    "sustained_nic0_min_span_seconds": 60.0,
     "airborne_definition": "altitude != 'ground' (stale flags & 1 and ground points reported separately; non-stale airborne subset also reported)",
     "cadence_segment_rule": "Consecutive airborne direct-ADS-B points of the same aircraft within a continuous in-region segment (reset on leaving region or flags & 2 new-leg)."
   },
@@ -59,6 +61,8 @@
         "airborne_adsb": 1745,
         "airborne_adsb_icao": 1745,
         "airborne_mlat": 6,
+        "both_airborne_adsb_and_mlat": 2,
+        "both_airborne_adsb_and_mlat_with_degraded_nic": 1,
         "both_adsb_and_mlat_within_10min_sliding": 0,
         "both_adsb_and_mlat_same_10min_utc_bin": 0
       },
@@ -219,11 +223,14 @@
       },
       "smoke_check_degraded_gps_quality": {
         "definition": "Aircraft with direct airborne direct-ADS-B nic >= 7 followed at a strictly later timestamp by nic == 0 while airborne inside the region. Called degraded GPS quality, not jamming.",
+        "sustained_definition": "At least 3 consecutive direct airborne direct-ADS-B nic == 0 readings spanning at least 60 seconds, after an airborne direct-ADS-B nic >= 7 inside the region. Called sustained degraded GPS quality, not jamming.",
         "aircraft_with_direct_nic_airborne": 1742,
         "aircraft_with_nic_ge_7_airborne": 1707,
         "aircraft_with_nic_eq_0_airborne": 225,
         "degraded_gps_quality_aircraft": 172,
         "degraded_pct_of_nic_ge_7_aircraft": 10.076,
+        "sustained_degraded_gps_quality_aircraft": 80,
+        "sustained_degraded_pct_of_nic_ge_7_aircraft": 4.687,
         "degraded_gps_quality_aircraft_non_stale_only": 154,
         "degraded_gps_quality_aircraft_prior_nic_ge_7_anywhere": 203
       }
@@ -240,6 +247,8 @@
         "airborne_adsb": 870,
         "airborne_adsb_icao": 870,
         "airborne_mlat": 556,
+        "both_airborne_adsb_and_mlat": 470,
+        "both_airborne_adsb_and_mlat_with_degraded_nic": 318,
         "both_adsb_and_mlat_within_10min_sliding": 444,
         "both_adsb_and_mlat_same_10min_utc_bin": 436
       },
@@ -400,11 +409,14 @@
       },
       "smoke_check_degraded_gps_quality": {
         "definition": "Aircraft with direct airborne direct-ADS-B nic >= 7 followed at a strictly later timestamp by nic == 0 while airborne inside the region. Called degraded GPS quality, not jamming.",
+        "sustained_definition": "At least 3 consecutive direct airborne direct-ADS-B nic == 0 readings spanning at least 60 seconds, after an airborne direct-ADS-B nic >= 7 inside the region. Called sustained degraded GPS quality, not jamming.",
         "aircraft_with_direct_nic_airborne": 864,
         "aircraft_with_nic_ge_7_airborne": 825,
         "aircraft_with_nic_eq_0_airborne": 425,
         "degraded_gps_quality_aircraft": 351,
         "degraded_pct_of_nic_ge_7_aircraft": 42.545,
+        "sustained_degraded_gps_quality_aircraft": 115,
+        "sustained_degraded_pct_of_nic_ge_7_aircraft": 13.939,
         "degraded_gps_quality_aircraft_non_stale_only": 342,
         "degraded_gps_quality_aircraft_prior_nic_ge_7_anywhere": 398
       }
@@ -421,6 +433,8 @@
         "airborne_adsb": 3846,
         "airborne_adsb_icao": 3727,
         "airborne_mlat": 446,
+        "both_airborne_adsb_and_mlat": 105,
+        "both_airborne_adsb_and_mlat_with_degraded_nic": 5,
         "both_adsb_and_mlat_within_10min_sliding": 89,
         "both_adsb_and_mlat_same_10min_utc_bin": 88
       },
@@ -585,11 +599,14 @@
       },
       "smoke_check_degraded_gps_quality": {
         "definition": "Aircraft with direct airborne direct-ADS-B nic >= 7 followed at a strictly later timestamp by nic == 0 while airborne inside the region. Called degraded GPS quality, not jamming.",
+        "sustained_definition": "At least 3 consecutive direct airborne direct-ADS-B nic == 0 readings spanning at least 60 seconds, after an airborne direct-ADS-B nic >= 7 inside the region. Called sustained degraded GPS quality, not jamming.",
         "aircraft_with_direct_nic_airborne": 3833,
         "aircraft_with_nic_ge_7_airborne": 3600,
         "aircraft_with_nic_eq_0_airborne": 185,
         "degraded_gps_quality_aircraft": 41,
         "degraded_pct_of_nic_ge_7_aircraft": 1.139,
+        "sustained_degraded_gps_quality_aircraft": 6,
+        "sustained_degraded_pct_of_nic_ge_7_aircraft": 0.167,
         "degraded_gps_quality_aircraft_non_stale_only": 38,
         "degraded_gps_quality_aircraft_prior_nic_ge_7_anywhere": 54
       }
