@@ -18,6 +18,39 @@ Historical ADS-B trace archives come from **[adsb.lol](https://adsb.lol)** (`ads
 
 Raw downloaded archives live in `data/raw/` and are never committed to Git. See [docs/DATA_PROVENANCE.md](docs/DATA_PROVENANCE.md) for the exact release URL, date, sizes, and SHA-256 checksums, and [docs/LIMITS.md](docs/LIMITS.md) for known upstream filtering limits in `readsb`.
 
-## Project Status
+## Regional Roles
 
-- **Phase 1, Step 0 (in progress):** Dataset provenance, `readsb` limit documentation, and regional data coverage / quality audit (`scripts/analyze_regions.py` → `results/`).
+- **Baltic (`53–61°N, 14–31°E`)**: primary development region.
+- **UK (`49–61°N, -9–3°E`)**: low-interference control region for measuring false-positive rates.
+- **India (`6–37°N, 68–98°E`)**: case study region (kept in all audits and evaluations).
+
+## Project Status (Phase 1)
+
+- **Step 0:** Dataset provenance ([docs/DATA_PROVENANCE.md](docs/DATA_PROVENANCE.md)), `readsb` & data limits ([docs/LIMITS.md](docs/LIMITS.md)), and Python STOP A audit (`scripts/analyze_regions.py` → `results/stop_a_2026-12-27.json`).
+- **Step 1:** Java 21 streaming ingestion (Maven Wrapper, JUnit 5, Jackson streaming `JsonParser`, Commons Compress `TarArchiveInputStream`) with exact cross-check against Python (`results/java_crosscheck_2026-12-27.json`). See [docs/LEARN.md](docs/LEARN.md) for a plain-English Java guide for Python developers.
+- **Step 2:** `PositionJumpDetector` stub (`TODO: Sanjeevi`) and `@Tag("todo")` JUnit tests ready for implementation.
+
+## Quick Commands
+
+```bash
+export JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-23.jdk/Contents/Home
+
+# Run default ingestion unit tests (excludes @Tag("todo"))
+./mvnw test
+
+# Run PositionJumpDetector TODO tests (expected to fail until implemented)
+./mvnw test -Ptodo-tests
+
+# Run Java streaming cross-check over the split tar archive
+./mvnw -q test-compile dependency:build-classpath -Dmdep.outputFile=target/classpath.txt -DincludeScope=runtime
+/usr/bin/time -l "$JAVA_HOME/bin/java" -cp "target/classes:$(cat target/classpath.txt)" \
+  com.ghostfix.cli.RegionCrossCheckMain \
+  -o results/java_crosscheck_2026-12-27.json \
+  data/raw/v2026.12.27-planes-readsb-prod-0.tar.aa \
+  data/raw/v2026.12.27-planes-readsb-prod-0.tar.ab
+
+# Verify exact equality between Python and Java counts
+python3 scripts/crosscheck_java_python.py \
+  results/stop_a_2026-12-27.json \
+  results/java_crosscheck_2026-12-27.json
+```
