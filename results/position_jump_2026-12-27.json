@@ -1,0 +1,135 @@
+{
+  "detector" : "position_jump",
+  "elapsed_seconds" : 384.2,
+  "peak_heap_bytes" : 345233976,
+  "peak_heap_mib" : 329.24,
+  "sample_seed" : 42,
+  "sample_size_per_region" : 20,
+  "sample_allowance_km" : 1.0,
+  "inputs" : [ "data/raw/v2026.12.27-planes-readsb-prod-0.tar.aa", "data/raw/v2026.12.27-planes-readsb-prod-0.tar.ab" ],
+  "archive_stats" : {
+    "total_tar_members" : 59829,
+    "regular_file_members" : 59569,
+    "trace_files_parsed" : 59516,
+    "trace_files_corrupt_or_unreadable" : 0,
+    "non_trace_files_skipped" : 53
+  },
+  "sensitivity_by_allowance_km" : {
+    "2" : {
+      "baltic" : {
+        "airborne_adsb_aircraft" : 870,
+        "sustained_nic0_aircraft_in_region" : 115,
+        "candidate_aircraft" : 135,
+        "total_candidates" : 266,
+        "candidate_aircraft_per_1000_airborne_adsb" : 155.172,
+        "candidate_aircraft_with_sustained_nic0_in_region" : 43,
+        "candidate_aircraft_with_sustained_nic0_anywhere" : 72
+      },
+      "uk" : {
+        "airborne_adsb_aircraft" : 3846,
+        "sustained_nic0_aircraft_in_region" : 6,
+        "candidate_aircraft" : 9,
+        "total_candidates" : 9,
+        "candidate_aircraft_per_1000_airborne_adsb" : 2.34,
+        "candidate_aircraft_with_sustained_nic0_in_region" : 0,
+        "candidate_aircraft_with_sustained_nic0_anywhere" : 2
+      },
+      "india" : {
+        "airborne_adsb_aircraft" : 1745,
+        "sustained_nic0_aircraft_in_region" : 80,
+        "candidate_aircraft" : 183,
+        "total_candidates" : 297,
+        "candidate_aircraft_per_1000_airborne_adsb" : 104.871,
+        "candidate_aircraft_with_sustained_nic0_in_region" : 50,
+        "candidate_aircraft_with_sustained_nic0_anywhere" : 77
+      }
+    },
+    "1" : {
+      "baltic" : {
+        "airborne_adsb_aircraft" : 870,
+        "sustained_nic0_aircraft_in_region" : 115,
+        "candidate_aircraft" : 146,
+        "total_candidates" : 301,
+        "candidate_aircraft_per_1000_airborne_adsb" : 167.816,
+        "candidate_aircraft_with_sustained_nic0_in_region" : 48,
+        "candidate_aircraft_with_sustained_nic0_anywhere" : 77
+      },
+      "uk" : {
+        "airborne_adsb_aircraft" : 3846,
+        "sustained_nic0_aircraft_in_region" : 6,
+        "candidate_aircraft" : 22,
+        "total_candidates" : 22,
+        "candidate_aircraft_per_1000_airborne_adsb" : 5.72,
+        "candidate_aircraft_with_sustained_nic0_in_region" : 0,
+        "candidate_aircraft_with_sustained_nic0_anywhere" : 2
+      },
+      "india" : {
+        "airborne_adsb_aircraft" : 1745,
+        "sustained_nic0_aircraft_in_region" : 80,
+        "candidate_aircraft" : 212,
+        "total_candidates" : 348,
+        "candidate_aircraft_per_1000_airborne_adsb" : 121.49,
+        "candidate_aircraft_with_sustained_nic0_in_region" : 52,
+        "candidate_aircraft_with_sustained_nic0_anywhere" : 82
+      }
+    },
+    "0.5" : {
+      "baltic" : {
+        "airborne_adsb_aircraft" : 870,
+        "sustained_nic0_aircraft_in_region" : 115,
+        "candidate_aircraft" : 152,
+        "total_candidates" : 348,
+        "candidate_aircraft_per_1000_airborne_adsb" : 174.713,
+        "candidate_aircraft_with_sustained_nic0_in_region" : 50,
+        "candidate_aircraft_with_sustained_nic0_anywhere" : 80
+      },
+      "uk" : {
+        "airborne_adsb_aircraft" : 3846,
+        "sustained_nic0_aircraft_in_region" : 6,
+        "candidate_aircraft" : 38,
+        "total_candidates" : 44,
+        "candidate_aircraft_per_1000_airborne_adsb" : 9.88,
+        "candidate_aircraft_with_sustained_nic0_in_region" : 0,
+        "candidate_aircraft_with_sustained_nic0_anywhere" : 2
+      },
+      "india" : {
+        "airborne_adsb_aircraft" : 1745,
+        "sustained_nic0_aircraft_in_region" : 80,
+        "candidate_aircraft" : 235,
+        "total_candidates" : 418,
+        "candidate_aircraft_per_1000_airborne_adsb" : 134.67,
+        "candidate_aircraft_with_sustained_nic0_in_region" : 54,
+        "candidate_aircraft_with_sustained_nic0_anywhere" : 86
+      }
+    },
+    "5" : {
+      "baltic" : {
+        "airborne_adsb_aircraft" : 870,
+        "sustained_nic0_aircraft_in_region" : 115,
+        "candidate_aircraft" : 122,
+        "total_candidates" : 225,
+        "candidate_aircraft_per_1000_airborne_adsb" : 140.23,
+        "candidate_aircraft_with_sustained_nic0_in_region" : 38,
+        "candidate_aircraft_with_sustained_nic0_anywhere" : 67
+      },
+      "uk" : {
+        "airborne_adsb_aircraft" : 3846,
+        "sustained_nic0_aircraft_in_region" : 6,
+        "candidate_aircraft" : 8,
+        "total_candidates" : 8,
+        "candidate_aircraft_per_1000_airborne_adsb" : 2.08,
+        "candidate_aircraft_with_sustained_nic0_in_region" : 0,
+        "candidate_aircraft_with_sustained_nic0_anywhere" : 2
+      },
+      "india" : {
+        "airborne_adsb_aircraft" : 1745,
+        "sustained_nic0_aircraft_in_region" : 80,
+        "candidate_aircraft" : 169,
+        "total_candidates" : 263,
+        "candidate_aircraft_per_1000_airborne_adsb" : 96.848,
+        "candidate_aircraft_with_sustained_nic0_in_region" : 50,
+        "candidate_aircraft_with_sustained_nic0_anywhere" : 77
+      }
+    }
+  }
+}
