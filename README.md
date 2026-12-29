@@ -1,9 +1,25 @@
 # GhostFix
 
-GhostFix detects signs of GPS jamming and spoofing from public aircraft ADS-B data, and measures honestly how often each detector is wrong.
+GhostFix detects signs of GPS jamming and spoofing from public aircraft ADS-B data, and aims to measure how often each detector is wrong.
 
 - **Java** handles streaming ingestion, detection, and (in later phases) the API.
 - **Python** handles data exploration and quantitative evaluation.
+
+## Results so far (one day, 2026-12-27)
+
+From streaming `v2026.12.27-planes-readsb-prod-0` (`59,516` global traces; [results/stop_d_2026-12-27.json](results/stop_d_2026-12-27.json)):
+
+| Rule (`1.0 km` position allowance, no gap limit) | Baltic candidate aircraft (of 870) | UK candidate aircraft (of 3,846) | India candidate aircraft (of 1,745) |
+| --- | ---: | ---: | ---: |
+| Default (`current` ground speed; `null → 600 kt`) | 146 | 22 | 212 |
+| Higher of `previous` and `current` speed (`null → 600 kt`) | 79 | 3 | 117 |
+
+- **`14.6316°N, 97.9064°E` cluster:** Independently counting direct airborne ADS-B points within `1 km` of `14.6316°N, 97.9064°E` at `≥ 20,000 ft` and `< 60 kt` finds **90 aircraft** and **17,092 points** (`70.2%` carrying last-seen direct `NIC` of `7` or `8`). The default `1 km` detector flags **80** of these 90 aircraft inside the India box. This pattern is **consistent with spoofing, not proof**.
+- **Trade-off:** Switching to the higher-of-both-speeds rule (missing speed treated as `600 kt`) cuts UK candidate aircraft from **22 to 3**, but also drops how many of those **90** cluster aircraft are flagged inside the India box from **80 to 48**.
+
+## How this was built
+
+GhostFix was built with AI-assisted development.
 
 ## Prior Work and Attribution
 
