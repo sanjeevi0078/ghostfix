@@ -1,0 +1,246 @@
+{
+  "elapsed_seconds" : 263.72,
+  "peak_heap_bytes" : 163984048,
+  "peak_heap_mib" : 156.39,
+  "position_allowance_km" : 1.0,
+  "inputs" : [ "data/raw/v2026.12.27-planes-readsb-prod-0.tar.aa", "data/raw/v2026.12.27-planes-readsb-prod-0.tar.ab" ],
+  "archive_stats" : {
+    "total_tar_members" : 59829,
+    "regular_file_members" : 59569,
+    "trace_files_parsed" : 59516,
+    "trace_files_corrupt_or_unreadable" : 0,
+    "non_trace_files_skipped" : 53
+  },
+  "variants" : {
+    "max_gap_60s" : {
+      "baltic" : {
+        "airborne_adsb_aircraft" : 870,
+        "candidate_aircraft" : 75,
+        "total_candidates" : 150,
+        "candidate_aircraft_per_1000_airborne_adsb" : 86.207
+      },
+      "uk" : {
+        "airborne_adsb_aircraft" : 3846,
+        "candidate_aircraft" : 6,
+        "total_candidates" : 6,
+        "candidate_aircraft_per_1000_airborne_adsb" : 1.56
+      },
+      "india" : {
+        "airborne_adsb_aircraft" : 1745,
+        "candidate_aircraft" : 85,
+        "total_candidates" : 142,
+        "candidate_aircraft_per_1000_airborne_adsb" : 48.711
+      }
+    },
+    "max_gap_300s" : {
+      "baltic" : {
+        "airborne_adsb_aircraft" : 870,
+        "candidate_aircraft" : 83,
+        "total_candidates" : 177,
+        "candidate_aircraft_per_1000_airborne_adsb" : 95.402
+      },
+      "uk" : {
+        "airborne_adsb_aircraft" : 3846,
+        "candidate_aircraft" : 10,
+        "total_candidates" : 10,
+        "candidate_aircraft_per_1000_airborne_adsb" : 2.6
+      },
+      "india" : {
+        "airborne_adsb_aircraft" : 1745,
+        "candidate_aircraft" : 118,
+        "total_candidates" : 209,
+        "candidate_aircraft_per_1000_airborne_adsb" : 67.622
+      }
+    },
+    "max_gap_900s" : {
+      "baltic" : {
+        "airborne_adsb_aircraft" : 870,
+        "candidate_aircraft" : 92,
+        "total_candidates" : 211,
+        "candidate_aircraft_per_1000_airborne_adsb" : 105.747
+      },
+      "uk" : {
+        "airborne_adsb_aircraft" : 3846,
+        "candidate_aircraft" : 12,
+        "total_candidates" : 12,
+        "candidate_aircraft_per_1000_airborne_adsb" : 3.12
+      },
+      "india" : {
+        "airborne_adsb_aircraft" : 1745,
+        "candidate_aircraft" : 129,
+        "total_candidates" : 237,
+        "candidate_aircraft_per_1000_airborne_adsb" : 73.926
+      }
+    },
+    "no_limit_current_speed" : {
+      "baltic" : {
+        "airborne_adsb_aircraft" : 870,
+        "candidate_aircraft" : 146,
+        "total_candidates" : 301,
+        "candidate_aircraft_per_1000_airborne_adsb" : 167.816
+      },
+      "uk" : {
+        "airborne_adsb_aircraft" : 3846,
+        "candidate_aircraft" : 22,
+        "total_candidates" : 22,
+        "candidate_aircraft_per_1000_airborne_adsb" : 5.72
+      },
+      "india" : {
+        "airborne_adsb_aircraft" : 1745,
+        "candidate_aircraft" : 212,
+        "total_candidates" : 348,
+        "candidate_aircraft_per_1000_airborne_adsb" : 121.49
+      }
+    },
+    "no_limit_max_prev_curr_speed" : {
+      "baltic" : {
+        "airborne_adsb_aircraft" : 870,
+        "candidate_aircraft" : 81,
+        "total_candidates" : 175,
+        "candidate_aircraft_per_1000_airborne_adsb" : 93.103
+      },
+      "uk" : {
+        "airborne_adsb_aircraft" : 3846,
+        "candidate_aircraft" : 7,
+        "total_candidates" : 7,
+        "candidate_aircraft_per_1000_airborne_adsb" : 1.82
+      },
+      "india" : {
+        "airborne_adsb_aircraft" : 1745,
+        "candidate_aircraft" : 142,
+        "total_candidates" : 247,
+        "candidate_aircraft_per_1000_airborne_adsb" : 81.375
+      }
+    },
+    "max_gap_60s_max_prev_curr_speed" : {
+      "baltic" : {
+        "airborne_adsb_aircraft" : 870,
+        "candidate_aircraft" : 51,
+        "total_candidates" : 101,
+        "candidate_aircraft_per_1000_airborne_adsb" : 58.621
+      },
+      "uk" : {
+        "airborne_adsb_aircraft" : 3846,
+        "candidate_aircraft" : 3,
+        "total_candidates" : 3,
+        "candidate_aircraft_per_1000_airborne_adsb" : 0.78
+      },
+      "india" : {
+        "airborne_adsb_aircraft" : 1745,
+        "candidate_aircraft" : 88,
+        "total_candidates" : 139,
+        "candidate_aircraft_per_1000_airborne_adsb" : 50.43
+      }
+    },
+    "max_gap_300s_max_prev_curr_speed" : {
+      "baltic" : {
+        "airborne_adsb_aircraft" : 870,
+        "candidate_aircraft" : 61,
+        "total_candidates" : 124,
+        "candidate_aircraft_per_1000_airborne_adsb" : 70.115
+      },
+      "uk" : {
+        "airborne_adsb_aircraft" : 3846,
+        "candidate_aircraft" : 3,
+        "total_candidates" : 3,
+        "candidate_aircraft_per_1000_airborne_adsb" : 0.78
+      },
+      "india" : {
+        "airborne_adsb_aircraft" : 1745,
+        "candidate_aircraft" : 119,
+        "total_candidates" : 206,
+        "candidate_aircraft_per_1000_airborne_adsb" : 68.195
+      }
+    },
+    "max_gap_900s_max_prev_curr_speed" : {
+      "baltic" : {
+        "airborne_adsb_aircraft" : 870,
+        "candidate_aircraft" : 70,
+        "total_candidates" : 152,
+        "candidate_aircraft_per_1000_airborne_adsb" : 80.46
+      },
+      "uk" : {
+        "airborne_adsb_aircraft" : 3846,
+        "candidate_aircraft" : 3,
+        "total_candidates" : 3,
+        "candidate_aircraft_per_1000_airborne_adsb" : 0.78
+      },
+      "india" : {
+        "airborne_adsb_aircraft" : 1745,
+        "candidate_aircraft" : 127,
+        "total_candidates" : 224,
+        "candidate_aircraft_per_1000_airborne_adsb" : 72.779
+      }
+    },
+    "no_limit_max_prev_curr_speed_fallback_first" : {
+      "baltic" : {
+        "airborne_adsb_aircraft" : 870,
+        "candidate_aircraft" : 79,
+        "total_candidates" : 172,
+        "candidate_aircraft_per_1000_airborne_adsb" : 90.805
+      },
+      "uk" : {
+        "airborne_adsb_aircraft" : 3846,
+        "candidate_aircraft" : 3,
+        "total_candidates" : 3,
+        "candidate_aircraft_per_1000_airborne_adsb" : 0.78
+      },
+      "india" : {
+        "airborne_adsb_aircraft" : 1745,
+        "candidate_aircraft" : 117,
+        "total_candidates" : 212,
+        "candidate_aircraft_per_1000_airborne_adsb" : 67.049
+      }
+    }
+  },
+  "cluster_14_6316N_97_9064E" : {
+    "center_lat" : 14.6316,
+    "center_lon" : 97.9064,
+    "radius_km" : 1.0,
+    "min_altitude_ft" : 20000.0,
+    "max_speed_exclusive_knots" : 60.0,
+    "matching_aircraft" : 90,
+    "matching_points" : 17092,
+    "matching_stale_points" : 251,
+    "flagged_by_default_1km_detector_anywhere" : 88,
+    "flagged_by_default_1km_detector_in_india" : 80,
+    "flagged_by_default_1km_detector_into_or_out_of_cluster" : 88,
+    "flagged_by_default_1km_detector_into_cluster_only" : 78,
+    "nic_distribution_last_seen_direct" : {
+      "0" : 4048,
+      "1" : 127,
+      "2" : 7,
+      "3" : 8,
+      "4" : 27,
+      "5" : 39,
+      "6" : 838,
+      "7" : 3181,
+      "8" : 8814,
+      "missing" : 3
+    },
+    "nic_distribution_direct_on_point" : {
+      "0" : 1010,
+      "1" : 32,
+      "2" : 2,
+      "3" : 2,
+      "4" : 7,
+      "5" : 11,
+      "6" : 212,
+      "7" : 801,
+      "8" : 2200,
+      "missing" : 12815
+    },
+    "nic_distribution_last_seen_direct_within_60s" : {
+      "0" : 3982,
+      "1" : 127,
+      "2" : 7,
+      "3" : 8,
+      "4" : 26,
+      "5" : 39,
+      "6" : 829,
+      "7" : 3165,
+      "8" : 8708,
+      "missing" : 201
+    }
+  }
+}
