@@ -2,7 +2,6 @@ package com.ghostfix.detect;
 
 import com.ghostfix.model.AircraftTrack;
 import com.ghostfix.model.PositionPoint;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -10,12 +9,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Specification tests for {@link PositionJumpDetector}.
- *
- * <p>Tagged {@code "todo"} so the default {@code ./mvnw test} build stays green while the detector
- * body remains {@code TODO}. Run explicitly with {@code ./mvnw test -Ptodo-tests}.
+ * Unit tests for {@link PositionJumpDetector}.
  */
-@Tag("todo")
 class PositionJumpDetectorTest {
 
     private final Detector detector = new PositionJumpDetector();

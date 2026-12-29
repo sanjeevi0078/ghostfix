@@ -49,7 +49,7 @@ public final class PositionJumpDetector implements Detector {
                 continue;
             }
             if (previous != null) {
-                // BLANK 1: current time minus previous time
+                // Elapsed seconds since the previous comparable point
                 double seconds = current.time() - previous.time();
                 if (seconds <= 0) {
                     continue;
@@ -63,13 +63,13 @@ public final class PositionJumpDetector implements Detector {
                     speedKnots = current.groundSpeed();
                 }
 
-                // BLANK 2: how far it could go (knots -> km/s, times elapsed seconds)
+                // Maximum distance possible at the reported (or fallback) speed
                 double possibleKm = (speedKnots * KM_PER_NAUTICAL_MILE / 3600.0) * seconds;
 
-                // BLANK 3: add speed margin and fixed position-noise allowance
+                // Add speed margin and fixed position-noise allowance
                 double allowedKm = possibleKm * SPEED_MARGIN_MULTIPLIER + POSITION_ALLOWANCE_KM;
 
-                // BLANK 4: flag when actual distance exceeds allowed distance
+                // Flag as a candidate when actual distance exceeds allowed distance
                 if (movedKm > allowedKm) {
                     found.add(new DetectionCandidate(track.icao(), current.time(),
                             current.lat(), current.lon(), DETECTOR_NAME,
