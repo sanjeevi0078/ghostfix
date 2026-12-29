@@ -12,7 +12,7 @@ This guide explains every Java file in Phase 1 in plain words, mapping each Java
 - **Directory convention:** Java requires package names to match folders:
   - `src/main/java/com/ghostfix/...` → production code (like your Python package)
   - `src/test/java/com/ghostfix/...` → JUnit 5 tests (like `tests/`)
-- **Maven Surefire & `@Tag("todo")`:** In `pom.xml`, the test runner excludes the `"todo"` tag by default (like `pytest -m "not todo"`), so `./mvnw test` stays green. Running `./mvnw test -Ptodo-tests` activates the `todo-tests` profile (like `pytest -m todo`).
+- **Running tests:** `./mvnw test` compiles everything and runs every JUnit 5 test class under `src/test/java` (like running `pytest`).
 
 ---
 
@@ -37,10 +37,10 @@ Represents one aircraft's full daily trace (`icao`, `baseTimestamp`, and chronol
 - **`List.copyOf(points)`** makes an unmodifiable shallow copy (like converting a Python `list` to a `tuple`) so callers cannot mutate a track's points after creation.
 
 ### 3. `com/ghostfix/model/Region.java`
-A geographic latitude/longitude bounding box (`INDIA`, `BALTIC`, `UK`) with a `contains(PositionPoint)` check.
+A geographic latitude/longitude bounding box (`INDIA`, `BALTIC`, `UK`) with overloaded `contains(PositionPoint)` and `contains(double lat, double lon)` checks.
 
+- **Method overloading**: Java allows two methods with the same name (`contains`) as long as their parameter types differ—unlike Python, where you use a single function with `isinstance(...)` checks.
 - **`public static final`** constants are Java's module-level constants (like `REGIONS` in `scripts/analyze_regions.py`).
-- **`List.of(INDIA, BALTIC, UK)`** creates an immutable list literal.
 
 ### 4. `com/ghostfix/ingest/TraceJsonParser.java`
 Streams a single `readsb` trace file (either gzip-compressed or plain JSON) into an `AircraftTrack` using Jackson's low-level streaming parser.
@@ -77,7 +77,7 @@ Command-line entry point (`public static void main(String[] args)`) that runs `S
 - **`collector::accept`**: Method reference passed as the `Consumer<AircraftTrack>` callback—like passing `collector.accept` in Python.
 
 ### 8. `com/ghostfix/detect/DetectionCandidate.java`
-An immutable `record` representing a single flagged point (`icao`, `time`, `lat`, `lon`, `detectorName`, `reason`). Named `DetectionCandidate` deliberately: detector outputs are candidates for evaluation, never confirmed spoofing.
+An immutable `record` representing a single flagged point (`icao`, `time`, `lat`, `lon`, `detectorName`, `reason`). Named `DetectionCandidate` deliberately: detector outputs are **candidates** for review and evaluation, never confirmed spoofing.
 
 ### 9. `com/ghostfix/detect/Detector.java`
 A Java `interface` defining the contract every detector implements (`name()` and `detect(AircraftTrack)`).
@@ -85,11 +85,25 @@ A Java `interface` defining the contract every detector implements (`name()` and
 - Think of a Java `interface` as Python's `typing.Protocol` or `abc.ABC`: it declares method signatures with no fields, allowing different detectors to be plugged into the same evaluation pipeline later.
 
 ### 10. `com/ghostfix/detect/PositionJumpDetector.java`
-Implementation of `Detector` that walks consecutive airborne direct ADS-B points in a track, computes great-circle distance with the haversine helper `distanceKm`, compares it against reported ground speed (defaulting to `600` knots when missing) plus a margin and fixed position-noise allowance, and returns `DetectionCandidate` records for physically implausible jumps.
+Implementation of `Detector` that walks consecutive airborne direct ADS-B points in a track, computes great-circle distance with the haversine helper `distanceKm`, compares it against reported ground speed (defaulting to `600` knots when missing) multiplied by `1.5` plus a fixed position allowance (`1.0 km` by default), and returns candidate points. These margins are **initial guesses**, not calibrated parameters.
 
 - **`implements Detector`** + **`@Override`**: Declares that this class fulfills the `Detector` interface; `@Override` asks the compiler to verify the method signature matches the interface exactly.
-- **`new ArrayList<>()`**: Creates a mutable list (like Python's `found = []`) that we append to with `found.add(...)`.
-- **`for (PositionPoint current : track.points())`**: Enhanced for-loop, identical to Python's `for current in track.points:`.
+- **Overloaded constructors (`this(POSITION_ALLOWANCE_KM)`)**: The no-arg constructor uses the default `1.0 km` allowance, while `PositionJumpDetector(double positionAllowanceKm)` lets sensitivity sweeps run the exact same logic at `0.5`, `1.0`, `2.0`, and `5.0 km`.
+- **Nested `public record JumpDetail(...)` + `detectDetailed(...)`**: Returns the exact same flagged jumps with structured fields (both positions, elapsed seconds, moved/allowed distance, ground speed, direct `nic`, and `stale` flag) for CSV sampling without changing the `Detector` interface. `detect(...)` calls `detectDetailed(...)` and maps each item to `DetectionCandidate`.
+- **`new ArrayList<>()` & enhanced `for` loop**: Mutable list (like Python's `found = []`) and `for (PositionPoint current : track.points())` (like `for current in track.points:`).
+
+### 11. `com/ghostfix/detect/PositionJumpSweep.java`
+Single-pass streaming evaluator that feeds each `AircraftTrack` through `PositionJumpDetector` across multiple position allowances (`0.5, 1.0, 2.0, 5.0 km`) and regions (`Baltic, UK, India`) simultaneously.
+
+- **Candidate region assignment**: Each candidate is assigned to a region by its own `(lat, lon)`, even if the previous point lay outside the region.
+- **Fixed-seed reservoir sampling (`ReservoirSampler` using `java.util.Random`)**: Keeps a uniform random sample of up to `20` candidates per region in O(20) memory while streaming—similar to Python's `random.Random(seed)` with Algorithm R, without ever holding every candidate in RAM.
+- **Sustained `nic = 0` overlap**: Tracks whether each flagged aircraft also had ≥3 consecutive direct airborne ADS-B `nic = 0` readings spanning ≥60 s after a `nic >= 7` reading.
+
+### 12. `com/ghostfix/cli/PositionJumpMain.java`
+Command-line entry point that streams the split tar archive once through `SplitTarTraceReader` into `PositionJumpSweep`, writes the full sensitivity JSON report (`results/position_jump_2026-12-27.json`), and writes the fixed-seed 20-candidate-per-region CSV (`results/position_jump_candidates_sample_2026-12-27.csv`) with a blank `my_verdict` column for manual inspection.
+
+- **`Files.newBufferedWriter(...)`** inside `try (...)`: Java's counterpart of `with open(path, "w", encoding="utf-8") as f:`.
+- **`String.format(Locale.ROOT, "%.2f", ...)`**: Formats floating-point timestamps and distances with `.` decimal points regardless of OS locale and avoids scientific notation (e.g. `1.798E9`). Missing `groundSpeed` or `nic` values are written as empty CSV fields, never `0`.
 
 ---
 
@@ -97,17 +111,17 @@ Implementation of `Detector` that walks consecutive airborne direct ADS-B points
 
 JUnit 5 is Java's equivalent of `pytest`: methods marked `@Test` are discovered and executed automatically, and assertions come from `org.junit.jupiter.api.Assertions.*` (`assertEquals`, `assertNull`, `assertTrue`, `assertThrows`, `assertDoesNotThrow`).
 
-### 11. `com/ghostfix/ingest/TraceJsonParserTest.java`
+### 13. `com/ghostfix/ingest/TraceJsonParserTest.java`
 Hand-written unit tests for `TraceJsonParser` covering gzip-compressed JSON, corrupt gzip (`assertThrows(IOException.class, ...)`), missing fields staying `null` rather than `0`, `null` index-8 aircraft objects, `"ground"` altitude leaving numeric altitude `null`, and out-of-order timestamps being sorted stably (including when `"trace"` appears before `"timestamp"`).
 
-### 12. `com/ghostfix/ingest/SplitTarTraceReaderTest.java`
+### 14. `com/ghostfix/ingest/SplitTarTraceReaderTest.java`
 Builds a small multi-entry tar archive in memory using `TarArchiveOutputStream`, cuts its raw bytes right through the middle of a gzipped trace entry into two files (`fixture.tar.aa` and `fixture.tar.ab` inside a JUnit `@TempDir`, like pytest's `tmp_path`), and verifies that `SplitTarTraceReader` seamlessly streams the boundary-spanning record, skips non-trace files, and survives a corrupt gzip member.
 
-### 13. `com/ghostfix/ingest/RegionStatsCollectorTest.java`
+### 15. `com/ghostfix/ingest/RegionStatsCollectorTest.java`
 Unit tests for per-point region filtering, ground/stale separation, direct vs. ≤60 s carried-forward `nic`, MLAT isolation, single degraded GPS quality (`nic >= 7 → nic = 0`), and sustained degraded GPS quality (≥3 consecutive `nic = 0` spanning ≥60 s).
 
-### 14. `com/ghostfix/detect/PositionJumpDetectorTest.java`
-Eleven specification tests for `PositionJumpDetector`, annotated with `@Tag("todo")` at the class level so `./mvnw test` skips them while `./mvnw test -Ptodo-tests` runs them:
+### 16. `com/ghostfix/detect/PositionJumpDetectorTest.java`
+Eleven unit tests for `PositionJumpDetector`, all run automatically by `./mvnw test`:
 1. `normalFlightProducesNoCandidates`
 2. `impossibleJumpProducesCandidate`
 3. `longGapWithPlausibleDistanceProducesNoCandidates`
@@ -119,3 +133,6 @@ Eleven specification tests for `PositionJumpDetector`, annotated with `@Tag("tod
 9. `groundPointAndNullCoordinatesAreSkippedWithoutThrowing`
 10. `missingGroundSpeedWithImpossibleJumpIsStillFlagged`
 11. `duplicateTimestampsWithDifferentPositionsDoNotThrowOrDivideByZero`
+
+### 17. `com/ghostfix/detect/PositionJumpSweepTest.java`
+Unit test verifying that `PositionJumpSweep` assigns candidates by their own position (including jumps from outside a region into a region), produces monotonic sensitivity counts across `0.5, 1.0, 2.0, 5.0 km`, tracks sustained `nic = 0` overlap, and writes the CSV sample with empty cells for missing `ground_speed`/`nic` and a blank `my_verdict` column.

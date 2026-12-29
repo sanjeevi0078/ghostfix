@@ -2,7 +2,7 @@
 
 GhostFix detects signs of GPS jamming and spoofing from public aircraft ADS-B data, and measures honestly how often each detector is wrong.
 
-- **Java** handles streaming ingestion, detection, and the API (Phase 1 Step 1+).
+- **Java** handles streaming ingestion, detection, and (in later phases) the API.
 - **Python** handles data exploration and quantitative evaluation.
 
 ## Prior Work and Attribution
@@ -12,37 +12,43 @@ GhostFix does **not** claim novelty. Detecting GNSS interference from crowdsourc
 - **GPSJam** (John Wiseman, [gpsjam.org](https://gpsjam.org)) — daily global maps of GPS interference computed from ADS-B `NACp` values.
 - **Stanford GPS Laboratory** ([gps.stanford.edu](https://gps.stanford.edu)) — extensive academic research on detecting and characterizing aviation GNSS jamming and spoofing from ADS-B data (including work by Todd Walter, Sherman Lo, Zixi Liu, and collaborators).
 
-## Data Source and Licence
+## Licences & Data Attribution
 
-Historical ADS-B trace archives come from **[adsb.lol](https://adsb.lol)** (`adsblol/globe_history_2026`), released under the **Open Database License (ODbL 1.0)** (`http://opendatacommons.org/licenses/odbl/1.0/`). Trace files are produced by **[wiedehopf/readsb](https://github.com/wiedehopf/readsb)**.
+- **Code:** Licensed under the **MIT License** — see [LICENSE](LICENSE).
+- **Data:** Historical ADS-B trace archives come from **[adsb.lol](https://adsb.lol)** (`adsblol/globe_history_2026`), released under the **Open Database License (ODbL 1.0)** (`http://opendatacommons.org/licenses/odbl/1.0/`). Trace files are produced by **[wiedehopf/readsb](https://github.com/wiedehopf/readsb)**.
 
 Raw downloaded archives live in `data/raw/` and are never committed to Git. See [docs/DATA_PROVENANCE.md](docs/DATA_PROVENANCE.md) for the exact release URL, date, sizes, and SHA-256 checksums, and [docs/LIMITS.md](docs/LIMITS.md) for known upstream filtering limits in `readsb`.
 
 ## Regional Roles
 
 - **Baltic (`53–61°N, 14–31°E`)**: primary development region.
-- **UK (`49–61°N, -9–3°E`)**: low-interference control region for measuring false-positive rates.
+- **UK (`49–61°N, -9–3°E`)**: low-interference control region. **UK candidates are not proven false positives**—the UK has low baseline degradation, not zero interference or zero real anomalies.
 - **India (`6–37°N, 68–98°E`)**: case study region (kept in all audits and evaluations).
+
+## Important Caveats on `PositionJumpDetector`
+
+- **Initial guesses, not calibrated thresholds:** The current margins in `PositionJumpDetector` (`1.5×` speed margin, `1.0 km` fixed position allowance, `600 kt` fallback speed when ground speed is missing) are initial guesses chosen to test the pipeline and explore sensitivity—not tuned or validated parameters.
+- **Candidates, not confirmed spoofing:** Every flagged point is a **candidate** for inspection and evaluation, never proof of GPS spoofing. Receiver glitches, CPR decoding artifacts, transponder errors, or trajectory edge cases can also trigger position-jump candidates.
+- **UK candidates are not proven false positives:** Comparing candidate rates across Baltic, UK, and India provides context, but manual inspection and independent corroboration are required before labelling any individual candidate as true interference or a false alarm.
 
 ## Project Status (Phase 1)
 
 - **Step 0:** Dataset provenance ([docs/DATA_PROVENANCE.md](docs/DATA_PROVENANCE.md)), `readsb` & data limits ([docs/LIMITS.md](docs/LIMITS.md)), and Python STOP A audit (`scripts/analyze_regions.py` → `results/stop_a_2026-12-27.json`).
 - **Step 1:** Java 21 streaming ingestion (Maven Wrapper, JUnit 5, Jackson streaming `JsonParser`, Commons Compress `TarArchiveInputStream`) with exact cross-check against Python (`results/java_crosscheck_2026-12-27.json`). See [docs/LEARN.md](docs/LEARN.md) for a plain-English Java guide for Python developers.
-- **Step 2:** `PositionJumpDetector` stub (`TODO: Sanjeevi`) and `@Tag("todo")` JUnit tests ready for implementation.
+- **Step 2:** `PositionJumpDetector` implemented with full unit tests (`./mvnw test`), single-pass streaming sensitivity sweep (`PositionJumpMain`), and fixed-seed CSV candidate samples for manual review.
 
 ## Quick Commands
 
 ```bash
 export JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-23.jdk/Contents/Home
 
-# Run default ingestion unit tests (excludes @Tag("todo"))
+# Run all unit tests (ingestion + PositionJumpDetector + sweep)
 ./mvnw test
 
-# Run PositionJumpDetector TODO tests (expected to fail until implemented)
-./mvnw test -Ptodo-tests
+# Build runtime classpath once for CLI commands
+./mvnw -q test-compile dependency:build-classpath -Dmdep.outputFile=target/classpath.txt -DincludeScope=runtime
 
 # Run Java streaming cross-check over the split tar archive
-./mvnw -q test-compile dependency:build-classpath -Dmdep.outputFile=target/classpath.txt -DincludeScope=runtime
 /usr/bin/time -l "$JAVA_HOME/bin/java" -cp "target/classes:$(cat target/classpath.txt)" \
   com.ghostfix.cli.RegionCrossCheckMain \
   -o results/java_crosscheck_2026-12-27.json \
@@ -53,4 +59,14 @@ export JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-23.jdk/Contents/Home
 python3 scripts/crosscheck_java_python.py \
   results/stop_a_2026-12-27.json \
   results/java_crosscheck_2026-12-27.json
+
+# Stream the full archive once through PositionJumpDetector (0.5, 1, 2, 5 km sensitivity + 20-candidate CSV sample per region)
+/usr/bin/time -l "$JAVA_HOME/bin/java" -cp "target/classes:$(cat target/classpath.txt)" \
+  com.ghostfix.cli.PositionJumpMain \
+  --json-out results/position_jump_2026-12-27.json \
+  --csv-out results/position_jump_candidates_sample_2026-12-27.csv \
+  --seed 42 \
+  --sample-size 20 \
+  data/raw/v2026.12.27-planes-readsb-prod-0.tar.aa \
+  data/raw/v2026.12.27-planes-readsb-prod-0.tar.ab
 ```
