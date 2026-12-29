@@ -69,5 +69,7 @@ class StopDAnalyzerTest {
         assertEquals(1, summary.flaggedByDefault1kmDetectorAnywhere());
         assertEquals(1, summary.flaggedByDefault1kmDetectorInIndia());
         assertEquals(1, summary.flaggedByDefault1kmDetectorIntoClusterOnly());
+        assertEquals(1, summary.flaggedByHigherSpeedFallbackFirstInIndia());
+        assertEquals(1, summary.flaggedByHigherSpeedNonnullInIndia());
     }
 }

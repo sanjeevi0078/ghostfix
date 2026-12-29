@@ -83,7 +83,10 @@ public final class StopDAnalyzer {
             long flaggedByDefault1kmDetectorAnywhere,
             long flaggedByDefault1kmDetectorInIndia,
             long flaggedByDefault1kmDetectorIntoOrOutOfCluster,
-            long flaggedByDefault1kmDetectorIntoClusterOnly
+            long flaggedByDefault1kmDetectorIntoClusterOnly,
+            long flaggedByHigherSpeedFallbackFirstInIndia,
+            long flaggedByHigherSpeedFallbackFirstAnywhere,
+            long flaggedByHigherSpeedNonnullInIndia
     ) {}
 
     private final List<Region> regions;
@@ -104,6 +107,9 @@ public final class StopDAnalyzer {
     private long clusterFlaggedInIndia;
     private long clusterFlaggedIntoOrOutOfCluster;
     private long clusterFlaggedIntoClusterOnly;
+    private long clusterFlaggedHigherSpeedFallbackFirstInIndia;
+    private long clusterFlaggedHigherSpeedFallbackFirstAnywhere;
+    private long clusterFlaggedHigherSpeedNonnullInIndia;
 
     public StopDAnalyzer(List<Region> regions, List<VariantSpec> variants) {
         Objects.requireNonNull(regions, "regions must not be null");
@@ -294,6 +300,50 @@ public final class StopDAnalyzer {
                 clusterFlaggedIntoClusterOnly++;
             }
         }
+
+        // Check overlap with higher-of-both-speeds rules (no gap limit, 1.0 km allowance)
+        ClusterFlagResult higherFallback = checkTrackFlagged(points, SpeedMode.MAX_PREV_CURRENT_FALLBACK_FIRST);
+        if (higherFallback.flaggedAnywhere) {
+            clusterFlaggedHigherSpeedFallbackFirstAnywhere++;
+        }
+        if (higherFallback.flaggedInIndia) {
+            clusterFlaggedHigherSpeedFallbackFirstInIndia++;
+        }
+        ClusterFlagResult higherNonnull = checkTrackFlagged(points, SpeedMode.MAX_PREV_CURRENT_NONNULL);
+        if (higherNonnull.flaggedInIndia) {
+            clusterFlaggedHigherSpeedNonnullInIndia++;
+        }
+    }
+
+    private record ClusterFlagResult(boolean flaggedAnywhere, boolean flaggedInIndia) {}
+
+    private static ClusterFlagResult checkTrackFlagged(List<PositionPoint> points, SpeedMode speedMode) {
+        boolean anywhere = false;
+        boolean inIndia = false;
+        PositionPoint previous = null;
+        for (PositionPoint current : points) {
+            if (!current.hasCoordinates() || !current.isAirborne() || !current.isDirectAdsb()) {
+                continue;
+            }
+            if (previous != null) {
+                double seconds = current.time() - previous.time();
+                if (seconds <= 0) {
+                    continue;
+                }
+                double movedKm = distanceKm(previous.lat(), previous.lon(), current.lat(), current.lon());
+                double speedKnots = resolveSpeedKnots(previous.groundSpeed(), current.groundSpeed(), speedMode);
+                double possibleKm = (speedKnots * KM_PER_NAUTICAL_MILE / 3600.0) * seconds;
+                double allowedKm = possibleKm * SPEED_MARGIN_MULTIPLIER + POSITION_ALLOWANCE_KM;
+                if (movedKm > allowedKm) {
+                    anywhere = true;
+                    if (Region.INDIA.contains(current.lat(), current.lon())) {
+                        inIndia = true;
+                    }
+                }
+            }
+            previous = current;
+        }
+        return new ClusterFlagResult(anywhere, inIndia);
     }
 
     private static double resolveSpeedKnots(Double prevSpeed, Double currSpeed, SpeedMode mode) {
@@ -380,7 +430,10 @@ public final class StopDAnalyzer {
                 clusterFlaggedAnywhere,
                 clusterFlaggedInIndia,
                 clusterFlaggedIntoOrOutOfCluster,
-                clusterFlaggedIntoClusterOnly
+                clusterFlaggedIntoClusterOnly,
+                clusterFlaggedHigherSpeedFallbackFirstInIndia,
+                clusterFlaggedHigherSpeedFallbackFirstAnywhere,
+                clusterFlaggedHigherSpeedNonnullInIndia
         );
     }
 

@@ -169,6 +169,18 @@ public final class StopDMain {
                     "flagged_by_default_1km_detector_into_cluster_only",
                     cluster.flaggedByDefault1kmDetectorIntoClusterOnly()
             );
+            gen.writeNumberField(
+                    "flagged_by_higher_speed_fallback_first_in_india",
+                    cluster.flaggedByHigherSpeedFallbackFirstInIndia()
+            );
+            gen.writeNumberField(
+                    "flagged_by_higher_speed_fallback_first_anywhere",
+                    cluster.flaggedByHigherSpeedFallbackFirstAnywhere()
+            );
+            gen.writeNumberField(
+                    "flagged_by_higher_speed_nonnull_in_india",
+                    cluster.flaggedByHigherSpeedNonnullInIndia()
+            );
 
             writeNicMap(gen, "nic_distribution_last_seen_direct", cluster.nicDistributionLastSeenDirect());
             writeNicMap(gen, "nic_distribution_direct_on_point", cluster.nicDistributionDirectOnPoint());

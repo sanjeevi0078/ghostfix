@@ -1,7 +1,7 @@
 {
-  "elapsed_seconds" : 263.72,
-  "peak_heap_bytes" : 163984048,
-  "peak_heap_mib" : 156.39,
+  "elapsed_seconds" : 312.09,
+  "peak_heap_bytes" : 399720608,
+  "peak_heap_mib" : 381.2,
   "position_allowance_km" : 1.0,
   "inputs" : [ "data/raw/v2026.12.27-planes-readsb-prod-0.tar.aa", "data/raw/v2026.12.27-planes-readsb-prod-0.tar.ab" ],
   "archive_stats" : {
@@ -206,6 +206,9 @@
     "flagged_by_default_1km_detector_in_india" : 80,
     "flagged_by_default_1km_detector_into_or_out_of_cluster" : 88,
     "flagged_by_default_1km_detector_into_cluster_only" : 78,
+    "flagged_by_higher_speed_fallback_first_in_india" : 48,
+    "flagged_by_higher_speed_fallback_first_anywhere" : 80,
+    "flagged_by_higher_speed_nonnull_in_india" : 59,
     "nic_distribution_last_seen_direct" : {
       "0" : 4048,
       "1" : 127,
