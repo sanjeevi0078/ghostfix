@@ -1,96 +1,109 @@
+<img src="https://raw.githubusercontent.com/sanjeevi0078/ghostfix/main/docs/assets/hero.svg" width="100%" alt="90 planes. One spot. 25 knots. Lines run from the last position of 77 flights, scattered across the Bay of Bengal, Myanmar and Thailand, to a single point at 14.63 N, 97.91 E.">
+
 # GhostFix
 
-GhostFix detects signs of GPS jamming and spoofing from public aircraft ADS-B data, and aims to measure how often each detector is wrong.
+**Looks for GPS jamming and spoofing in public flight data, and shows where its own detector goes wrong.**
 
-- **Java** handles streaming ingestion, detection, and (in later phases) the API.
-- **Python** handles data exploration and quantitative evaluation.
+[![Tests](https://github.com/sanjeevi0078/ghostfix/actions/workflows/tests.yml/badge.svg)](https://github.com/sanjeevi0078/ghostfix/actions/workflows/tests.yml)
+[![Java 21](https://img.shields.io/badge/java-21-7a2e20)](pom.xml)
+[![Code: MIT](https://img.shields.io/badge/code-MIT-7a2e20)](LICENSE)
+[![Data: ODbL 1.0](https://img.shields.io/badge/data-ODbL%201.0-7a2e20)](docs/DATA_PROVENANCE.md)
 
-## Results so far (one day, 2026-12-27)
+## 90 planes in one place
 
-From streaming `v2026.12.27-planes-readsb-prod-0` (`59,516` global traces; [results/stop_d_2026-12-27.json](results/stop_d_2026-12-27.json)):
+Aircraft broadcast their GPS position by radio, and volunteers around the world record it. On 27 December 2026, **90 different aircraft** flying at 20,000 feet or higher all reported being within 1 km of the same point near Myanmar (14.6316° N, 97.9064° E). Their reported speed there was about 25 knots. A jet can't fly that slowly.
 
-| Rule (`1.0 km` position allowance, no gap limit) | Baltic candidate aircraft (of 870) | UK candidate aircraft (of 3,846) | India candidate aircraft (of 1,745) |
-| --- | ---: | ---: | ---: |
-| Default (`current` ground speed; `null → 600 kt`) | 146 | 22 | 212 |
-| Higher of `previous` and `current` speed (`null → 600 kt`) | 79 | 3 | 117 |
+In **70%** of those 17,092 reports, the aircraft's last GPS integrity value still looked healthy (NIC 7 or 8). A check that only watches GPS quality would miss most of them.
 
-- **`14.6316°N, 97.9064°E` cluster:** Independently counting direct airborne ADS-B points within `1 km` of `14.6316°N, 97.9064°E` at `≥ 20,000 ft` and `< 60 kt` finds **90 aircraft** and **17,092 points** (`70.2%` carrying last-seen direct `NIC` of `7` or `8`). The default `1 km` detector flags **80** of these 90 aircraft inside the India box. This pattern is **consistent with spoofing, not proof**.
-- **Trade-off:** Switching to the higher-of-both-speeds rule (missing speed treated as `600 kt`) cuts UK candidate aircraft from **22 to 3**, but also drops how many of those **90** cluster aircraft are flagged inside the India box from **80 to 48**.
+This is **consistent with GPS spoofing, not proof of it**. Grouping aircraft that report one location is a known method, not something this project invented.
 
-## How this was built
+## Fixing the false alarms costs real catches
 
-GhostFix was built with AI-assisted development.
+The detector asks one question: could the aircraft have flown that far in that time? The first version uses only the current speed. After hours without radio coverage, a plane coming in to land looks as if it had crossed Asia at landing speed, and gets flagged.
 
-## Prior Work and Attribution
+Using the higher of the two speeds removes most of those alarms. It also loses many of the 90:
 
-GhostFix does **not** claim novelty. Detecting GNSS interference from crowdsourced ADS-B navigation integrity/accuracy metrics (`NIC`, `NACp`) and trajectory anomalies builds directly on established public work, including:
+| Aircraft flagged on 27 December 2026 | Current speed only (default) | Higher of both speeds |
+|---|---:|---:|
+| UK, low-interference comparison (of 3,846) | 22 | **3** |
+| Baltic (of 870) | 146 | 79 |
+| India box, which includes Myanmar (of 1,745) | 212 | 117 |
+| The 90 aircraft at the one spot | **80** | 48 |
 
-- **GPSJam** (John Wiseman, [gpsjam.org](https://gpsjam.org)) — daily global maps of GPS interference computed from ADS-B `NACp` values.
-- **Stanford GPS Laboratory** ([gps.stanford.edu](https://gps.stanford.edu)) — extensive academic research on detecting and characterizing aviation GNSS jamming and spoofing from ADS-B data (including work by Todd Walter, Sherman Lo, Zixi Liu, and collaborators).
+One rule can't do both jobs. A second detector, for aircraft that are high up but impossibly slow, comes next.
 
-## Licences & Data Attribution
+## How it works
 
-- **Code:** Licensed under the **MIT License** — see [LICENSE](LICENSE).
-- **Data:** Historical ADS-B trace archives come from **[adsb.lol](https://adsb.lol)** (`adsblol/globe_history_2026`), released under the **Open Database License (ODbL 1.0)** (`http://opendatacommons.org/licenses/odbl/1.0/`). Trace files are produced by **[wiedehopf/readsb](https://github.com/wiedehopf/readsb)**.
+```mermaid
+flowchart LR
+    A["One day of flights<br/>3.48 GB, 59,516 traces"] --> B["Java 21<br/>streams it, no unpacking"]
+    B --> C["Position-jump<br/>detector"]
+    C --> D["Candidates<br/>for review"]
+    A --> E["Python<br/>counts it separately"]
+    B --> F{"Same<br/>numbers?"}
+    E --> F
+```
 
-Raw downloaded archives live in `data/raw/` and are never committed to Git. See [docs/DATA_PROVENANCE.md](docs/DATA_PROVENANCE.md) for the exact release URL, date, sizes, and SHA-256 checksums, and [docs/LIMITS.md](docs/LIMITS.md) for known upstream filtering limits in `readsb`.
+- **Nothing is unpacked.** Java reads the split archive as one stream: 284 seconds and 311 MiB of memory at peak on the author's laptop.
+- **Counted twice.** Java and Python agree on all 30 regional counts ([results](results/java_crosscheck_2026-12-27.json)).
+- **Tested.** 22 JUnit tests cover missing speeds, duplicate timestamps, long gaps, ground points and positions that don't come from GPS.
 
-## Regional Roles
+## Run it
 
-- **Baltic (`53–61°N, 14–31°E`)**: primary development region.
-- **UK (`49–61°N, -9–3°E`)**: low-interference control region. **UK candidates are not proven false positives**—the UK has low baseline degradation, not zero interference or zero real anomalies.
-- **India (`6–37°N, 68–98°E`)**: case study region (kept in all audits and evaluations).
-
-## Important Caveats on `PositionJumpDetector`
-
-- **Initial guesses, not calibrated thresholds:** The current margins in `PositionJumpDetector` (`1.5×` speed margin, `1.0 km` fixed position allowance, `600 kt` fallback speed when ground speed is missing) are initial guesses chosen to test the pipeline and explore sensitivity—not tuned or validated parameters.
-- **Known long-gap landing-speed flaw:** After a long coverage gap, the initial detector uses **only `current.groundSpeed()`** for the entire elapsed gap. When an aircraft cruises out of coverage for hours and reappears on approach at a low landing speed, normal cruise distance can exceed `allowedKm` and trigger a candidate. See [docs/LIMITS.md](docs/LIMITS.md) for details and ablation results (`results/stop_d_2026-12-27.json`).
-- **Candidates, not confirmed spoofing:** Every flagged point is a **candidate** for inspection and evaluation, never proof of GPS spoofing. Receiver glitches, CPR decoding artifacts, transponder errors, or trajectory edge cases can also trigger position-jump candidates. Even when multiple independent aircraft cluster at one fixed high-altitude coordinate (a known spoofing-detection method studied by the **Stanford GPS Laboratory**), that pattern is consistent with spoofing rather than standalone proof.
-- **UK candidates are not proven false positives:** Comparing candidate rates across Baltic, UK, and India provides context, but manual inspection and independent corroboration are required before labelling any individual candidate as true interference or a false alarm.
-
-## Project Status (Phase 1)
-
-- **Step 0:** Dataset provenance ([docs/DATA_PROVENANCE.md](docs/DATA_PROVENANCE.md)), `readsb` & data limits ([docs/LIMITS.md](docs/LIMITS.md)), and Python STOP A audit (`scripts/analyze_regions.py` → `results/stop_a_2026-12-27.json`).
-- **Step 1:** Java 21 streaming ingestion (Maven Wrapper, JUnit 5, Jackson streaming `JsonParser`, Commons Compress `TarArchiveInputStream`) with exact cross-check against Python (`results/java_crosscheck_2026-12-27.json`). See [docs/LEARN.md](docs/LEARN.md) for a plain-English Java guide for Python developers.
-- **Step 2:** `PositionJumpDetector` implemented with full unit tests (`./mvnw test`), single-pass streaming sensitivity sweep (`PositionJumpMain`), and fixed-seed CSV candidate samples for manual review.
-
-## Quick Commands
+You need Java 21 or newer. Maven downloads itself.
 
 ```bash
-export JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-23.jdk/Contents/Home
-
-# Run all unit tests (ingestion + PositionJumpDetector + sweep)
+git clone https://github.com/sanjeevi0078/ghostfix && cd ghostfix
 ./mvnw test
+```
 
-# Build runtime classpath once for CLI commands
+<details>
+<summary><b>Reproduce the results on the full day of data (3.48 GB)</b></summary>
+<br>
+
+```bash
+# 1. Download the two archive parts from adsb.lol
+mkdir -p data/raw
+BASE=https://github.com/adsblol/globe_history_2026/releases/download/v2026.12.27-planes-readsb-prod-0
+curl -fL -o data/raw/v2026.12.27-planes-readsb-prod-0.tar.aa $BASE/v2026.12.27-planes-readsb-prod-0.tar.aa
+curl -fL -o data/raw/v2026.12.27-planes-readsb-prod-0.tar.ab $BASE/v2026.12.27-planes-readsb-prod-0.tar.ab
+
+# 2. Build the classpath once
 ./mvnw -q test-compile dependency:build-classpath -Dmdep.outputFile=target/classpath.txt -DincludeScope=runtime
+CP="target/classes:$(cat target/classpath.txt)"
+PARTS="data/raw/v2026.12.27-planes-readsb-prod-0.tar.aa data/raw/v2026.12.27-planes-readsb-prod-0.tar.ab"
 
-# Run Java streaming cross-check over the split tar archive
-/usr/bin/time -l "$JAVA_HOME/bin/java" -cp "target/classes:$(cat target/classpath.txt)" \
-  com.ghostfix.cli.RegionCrossCheckMain \
-  -o results/java_crosscheck_2026-12-27.json \
-  data/raw/v2026.12.27-planes-readsb-prod-0.tar.aa \
-  data/raw/v2026.12.27-planes-readsb-prod-0.tar.ab
+# 3. The two tables above: gap and speed rules, and the 90 aircraft
+java -cp "$CP" com.ghostfix.cli.StopDMain -o results/stop_d_2026-12-27.json $PARTS
 
-# Verify exact equality between Python and Java counts
-python3 scripts/crosscheck_java_python.py \
-  results/stop_a_2026-12-27.json \
-  results/java_crosscheck_2026-12-27.json
-
-# Stream the full archive once through PositionJumpDetector (0.5, 1, 2, 5 km sensitivity + 20-candidate CSV sample per region)
-/usr/bin/time -l "$JAVA_HOME/bin/java" -cp "target/classes:$(cat target/classpath.txt)" \
-  com.ghostfix.cli.PositionJumpMain \
+# 4. Position allowances of 0.5, 1, 2 and 5 km, plus 20 random candidates per region to review by hand
+java -cp "$CP" com.ghostfix.cli.PositionJumpMain \
   --json-out results/position_jump_2026-12-27.json \
   --csv-out results/position_jump_candidates_sample_2026-12-27.csv \
-  --seed 42 \
-  --sample-size 20 \
-  data/raw/v2026.12.27-planes-readsb-prod-0.tar.aa \
-  data/raw/v2026.12.27-planes-readsb-prod-0.tar.ab
+  --seed 42 --sample-size 20 $PARTS
 
-# Stream the full archive once for STOP D (max-gap & speed ablations + 14.6316N 97.9064E cluster audit)
-/usr/bin/time -l "$JAVA_HOME/bin/java" -cp "target/classes:$(cat target/classpath.txt)" \
-  com.ghostfix.cli.StopDMain \
-  -o results/stop_d_2026-12-27.json \
-  data/raw/v2026.12.27-planes-readsb-prod-0.tar.aa \
-  data/raw/v2026.12.27-planes-readsb-prod-0.tar.ab
+# 5. Count the regions in Java and in Python, then compare
+java -cp "$CP" com.ghostfix.cli.RegionCrossCheckMain -o results/java_crosscheck_2026-12-27.json $PARTS
+python3 scripts/analyze_regions.py $PARTS --verify-sha256 -o results/stop_a_2026-12-27.json
+python3 scripts/crosscheck_java_python.py results/stop_a_2026-12-27.json results/java_crosscheck_2026-12-27.json
 ```
+
+Checksums are in [DATA_PROVENANCE.md](docs/DATA_PROVENANCE.md).
+
+</details>
+
+## What it can't do
+
+- **It doesn't confirm spoofing.** Every flag is a candidate. Receiver glitches and transponder faults can look the same.
+- **There is no measured error rate yet.** The 60 sampled candidates still need to be reviewed by hand. UK flags are not proven false alarms either.
+- **The limits are first guesses.** The 1.5× speed margin, the 1 km allowance and the 600-knot stand-in for a missing speed have not been tuned.
+- **It has seen one day of data.** Coverage depends on where volunteers have receivers, so regions can't be compared directly.
+
+More in [LIMITS.md](docs/LIMITS.md). If you know Python and are new to Java, [LEARN.md](docs/LEARN.md) walks through the code.
+
+## Credits
+
+- **Data:** [adsb.lol](https://adsb.lol), under the [Open Database License 1.0](http://opendatacommons.org/licenses/odbl/1.0/). Trace files are produced by [readsb](https://github.com/wiedehopf/readsb). No raw data is stored here.
+- **Earlier work:** [GPSJam](https://gpsjam.org) by John Wiseman maps interference every day. The [Stanford GPS Laboratory](https://gps.stanford.edu) (Todd Walter, Sherman Lo, Zixi Liu and others) has published widely on finding spoofing in this kind of data.
+
+Built with AI-assisted development. Code under the MIT licence.
