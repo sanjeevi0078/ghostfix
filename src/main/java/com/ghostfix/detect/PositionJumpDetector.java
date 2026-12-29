@@ -1,7 +1,9 @@
 package com.ghostfix.detect;
 
 import com.ghostfix.model.AircraftTrack;
+import com.ghostfix.model.PositionPoint;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -26,6 +28,11 @@ public final class PositionJumpDetector implements Detector {
 
     public static final String DETECTOR_NAME = "position_jump";
 
+    private static final double DEFAULT_SPEED_KNOTS = 600.0;
+    private static final double KM_PER_NAUTICAL_MILE = 1.852;
+    private static final double SPEED_MARGIN_MULTIPLIER = 1.5;
+    private static final double POSITION_ALLOWANCE_KM = 1.0;
+
     @Override
     public String name() {
         return DETECTOR_NAME;
@@ -33,6 +40,52 @@ public final class PositionJumpDetector implements Detector {
 
     @Override
     public List<DetectionCandidate> detect(AircraftTrack track) {
-        throw new UnsupportedOperationException("TODO: Sanjeevi");
+        List<DetectionCandidate> found = new ArrayList<>();
+        PositionPoint previous = null;
+
+        for (PositionPoint current : track.points()) {
+            // Skip points we cannot trust or compare
+            if (!current.hasCoordinates() || !current.isAirborne() || !current.isDirectAdsb()) {
+                continue;
+            }
+            if (previous != null) {
+                // BLANK 1: current time minus previous time
+                double seconds = current.time() - previous.time();
+                if (seconds <= 0) {
+                    continue;
+                }
+
+                double movedKm = distanceKm(previous.lat(), previous.lon(), current.lat(), current.lon());
+
+                // If speed is missing, assume a fast jet: 600 knots
+                double speedKnots = DEFAULT_SPEED_KNOTS;
+                if (current.groundSpeed() != null) {
+                    speedKnots = current.groundSpeed();
+                }
+
+                // BLANK 2: how far it could go (knots -> km/s, times elapsed seconds)
+                double possibleKm = (speedKnots * KM_PER_NAUTICAL_MILE / 3600.0) * seconds;
+
+                // BLANK 3: add speed margin and fixed position-noise allowance
+                double allowedKm = possibleKm * SPEED_MARGIN_MULTIPLIER + POSITION_ALLOWANCE_KM;
+
+                // BLANK 4: flag when actual distance exceeds allowed distance
+                if (movedKm > allowedKm) {
+                    found.add(new DetectionCandidate(track.icao(), current.time(),
+                            current.lat(), current.lon(), DETECTOR_NAME,
+                            "moved " + movedKm + " km, allowed " + allowedKm + " km"));
+                }
+            }
+            previous = current;
+        }
+        return found;
+    }
+
+    private static double distanceKm(double lat1, double lon1, double lat2, double lon2) {
+        double p1 = Math.toRadians(lat1), p2 = Math.toRadians(lat2);
+        double dLat = p2 - p1, dLon = Math.toRadians(lon2 - lon1);
+        double a = Math.pow(Math.sin(dLat / 2), 2)
+                 + Math.cos(p1) * Math.cos(p2) * Math.pow(Math.sin(dLon / 2), 2);
+        return 2 * 6371.0088 * Math.asin(Math.min(1.0, Math.sqrt(a)));
     }
 }

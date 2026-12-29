@@ -85,10 +85,11 @@ A Java `interface` defining the contract every detector implements (`name()` and
 - Think of a Java `interface` as Python's `typing.Protocol` or `abc.ABC`: it declares method signatures with no fields, allowing different detectors to be plugged into the same evaluation pipeline later.
 
 ### 10. `com/ghostfix/detect/PositionJumpDetector.java`
-Stub implementation of `Detector` left for you to implement in Step 2.
+Implementation of `Detector` that walks consecutive airborne direct ADS-B points in a track, computes great-circle distance with the haversine helper `distanceKm`, compares it against reported ground speed (defaulting to `600` knots when missing) plus a margin and fixed position-noise allowance, and returns `DetectionCandidate` records for physically implausible jumps.
 
 - **`implements Detector`** + **`@Override`**: Declares that this class fulfills the `Detector` interface; `@Override` asks the compiler to verify the method signature matches the interface exactly.
-- **`throw new UnsupportedOperationException("TODO: Sanjeevi")`**: Java's equivalent of Python's `raise NotImplementedError("TODO: Sanjeevi")`.
+- **`new ArrayList<>()`**: Creates a mutable list (like Python's `found = []`) that we append to with `found.add(...)`.
+- **`for (PositionPoint current : track.points())`**: Enhanced for-loop, identical to Python's `for current in track.points:`.
 
 ---
 
