@@ -29,8 +29,11 @@ public record Region(
         if (!point.hasCoordinates()) {
             return false;
         }
-        double lat = point.lat();
-        double lon = point.lon();
+        return contains(point.lat(), point.lon());
+    }
+
+    /** Tests a latitude/longitude pair against this bounding box (inclusive on all edges). */
+    public boolean contains(double lat, double lon) {
         return lat >= latMin && lat <= latMax && lon >= lonMin && lon <= lonMax;
     }
 }

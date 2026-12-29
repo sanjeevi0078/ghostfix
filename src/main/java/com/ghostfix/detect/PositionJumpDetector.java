@@ -33,6 +33,53 @@ public final class PositionJumpDetector implements Detector {
     private static final double SPEED_MARGIN_MULTIPLIER = 1.5;
     private static final double POSITION_ALLOWANCE_KM = 1.0;
 
+    private final double positionAllowanceKm;
+
+    /** Creates a detector with the initial default position-noise allowance ({@code 1.0 km}). */
+    public PositionJumpDetector() {
+        this(POSITION_ALLOWANCE_KM);
+    }
+
+    /** Creates a detector with a caller-supplied position-noise allowance in kilometres (for sensitivity sweeps). */
+    public PositionJumpDetector(double positionAllowanceKm) {
+        this.positionAllowanceKm = positionAllowanceKm;
+    }
+
+    /** Returns the fixed position-noise allowance in kilometres configured on this detector instance. */
+    public double positionAllowanceKm() {
+        return positionAllowanceKm;
+    }
+
+    /**
+     * Structured details of a single flagged jump candidate, used for CSV inspection samples and
+     * evaluation without changing the {@link Detector} interface.
+     */
+    public record JumpDetail(
+            String icao,
+            double time,
+            double prevLat,
+            double prevLon,
+            double lat,
+            double lon,
+            double seconds,
+            double movedKm,
+            double allowedKm,
+            Double groundSpeed,
+            Integer nic,
+            boolean stale
+    ) {
+        public DetectionCandidate toCandidate() {
+            return new DetectionCandidate(
+                    icao,
+                    time,
+                    lat,
+                    lon,
+                    DETECTOR_NAME,
+                    "moved " + movedKm + " km, allowed " + allowedKm + " km"
+            );
+        }
+    }
+
     @Override
     public String name() {
         return DETECTOR_NAME;
@@ -40,7 +87,21 @@ public final class PositionJumpDetector implements Detector {
 
     @Override
     public List<DetectionCandidate> detect(AircraftTrack track) {
-        List<DetectionCandidate> found = new ArrayList<>();
+        List<JumpDetail> details = detectDetailed(track);
+        List<DetectionCandidate> found = new ArrayList<>(details.size());
+        for (JumpDetail detail : details) {
+            found.add(detail.toCandidate());
+        }
+        return found;
+    }
+
+    /**
+     * Runs the exact same position-jump check as {@link #detect(AircraftTrack)}, returning
+     * structured jump evidence (both positions, elapsed seconds, moved/allowed distance, speed,
+     * direct {@code nic}, and {@code stale} flag) for each candidate.
+     */
+    public List<JumpDetail> detectDetailed(AircraftTrack track) {
+        List<JumpDetail> found = new ArrayList<>();
         PositionPoint previous = null;
 
         for (PositionPoint current : track.points()) {
@@ -67,13 +128,24 @@ public final class PositionJumpDetector implements Detector {
                 double possibleKm = (speedKnots * KM_PER_NAUTICAL_MILE / 3600.0) * seconds;
 
                 // Add speed margin and fixed position-noise allowance
-                double allowedKm = possibleKm * SPEED_MARGIN_MULTIPLIER + POSITION_ALLOWANCE_KM;
+                double allowedKm = possibleKm * SPEED_MARGIN_MULTIPLIER + positionAllowanceKm;
 
                 // Flag as a candidate when actual distance exceeds allowed distance
                 if (movedKm > allowedKm) {
-                    found.add(new DetectionCandidate(track.icao(), current.time(),
-                            current.lat(), current.lon(), DETECTOR_NAME,
-                            "moved " + movedKm + " km, allowed " + allowedKm + " km"));
+                    found.add(new JumpDetail(
+                            track.icao(),
+                            current.time(),
+                            previous.lat(),
+                            previous.lon(),
+                            current.lat(),
+                            current.lon(),
+                            seconds,
+                            movedKm,
+                            allowedKm,
+                            current.groundSpeed(),
+                            current.nic(),
+                            current.stale()
+                    ));
                 }
             }
             previous = current;
