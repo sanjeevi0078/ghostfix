@@ -70,3 +70,12 @@ We **cannot confirm with certainty** which exact `readsb` commit or command-line
   - **Baltic:** `115` sustained (vs. `351` with any single `nic = 0` reading)
   - **UK:** `6` sustained (vs. `41` with any single `nic = 0` reading)
   Even sustained `nic = 0` represents degraded GPS quality (candidates for further analysis), not confirmed jamming.
+
+## 3. Known Flaws in Initial `PositionJumpDetector`
+
+- **Long-gap landing-speed flaw:** After a long coverage gap (for example, an aircraft flying outside feeder range for several hours and reappearing on final approach), the initial `PositionJumpDetector` multiplies the entire gap duration by **only `current.groundSpeed()`**—often a low approach or landing speed (`70–95 kt`)—rather than the higher cruising speed the aircraft actually flew during the gap. Normal long-haul flights reappearing on approach can therefore exceed `allowedKm` and produce false-alarm candidates (observed directly in the `2026-12-27` UK Heathrow and Baltic review samples).
+
+## 4. Static-Location Clustering as a Spoofing-Consistent Pattern
+
+- Observing multiple independent aircraft reporting high-altitude (`>= 20,000 ft`), near-stationary (`< 60 kt`) positions tightly clustered around a single fixed coordinate (such as within `1 km` of `14.6316°N, 97.9064°E` on `2026-12-27`) is **a pattern consistent with GPS spoofing, not proof**.
+- Clustering independent aircraft that jump to or converge on a single static location is an established detection method—not novel to GhostFix—documented in research from the **Stanford GPS Laboratory** ([gps.stanford.edu](https://gps.stanford.edu), e.g., Zixi Liu, Sherman Lo, Todd Walter, and Juan Blanch on detecting and characterizing aviation GNSS spoofing from ADS-B data). Without independent RF recordings or flight-recorder verification, ADS-B clustering remains strong corroborating evidence rather than standalone proof.

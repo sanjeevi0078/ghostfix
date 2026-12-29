@@ -105,22 +105,31 @@ Command-line entry point that streams the split tar archive once through `SplitT
 - **`Files.newBufferedWriter(...)`** inside `try (...)`: Java's counterpart of `with open(path, "w", encoding="utf-8") as f:`.
 - **`String.format(Locale.ROOT, "%.2f", ...)`**: Formats floating-point timestamps and distances with `.` decimal points regardless of OS locale and avoids scientific notation (e.g. `1.798E9`). Missing `groundSpeed` or `nic` values are written as empty CSV fields, never `0`.
 
+### 13. `com/ghostfix/detect/StopDAnalyzer.java`
+Single-pass streaming analyzer for STOP D experiments (without modifying the default `PositionJumpDetector`): measures max-gap limits (`60, 300, 900 s`, no limit), higher-of-previous-and-current ground speed, and an independent count of direct airborne ADS-B points within `1 km` of `14.6316°N, 97.9064°E` at `>= 20,000 ft` and `< 60 kt`.
+
+- **`public enum SpeedMode`**: Java `enum` (like Python's `enum.Enum`) listing the exact finite set of speed-resolution strategies.
+- **`switch (mode) { case ... -> ...; }`**: A Java 21 switch expression that returns a value directly (with `yield` inside multi-line blocks), similar to Python's `match` statement but checked by the compiler for exhaustiveness.
+
+### 14. `com/ghostfix/cli/StopDMain.java`
+Command-line entry point that streams the split tar archive once through `StopDAnalyzer` and writes `results/stop_d_2026-12-27.json` using Jackson's streaming `JsonGenerator`.
+
 ---
 
 ## Test Files (`src/test/java`)
 
 JUnit 5 is Java's equivalent of `pytest`: methods marked `@Test` are discovered and executed automatically, and assertions come from `org.junit.jupiter.api.Assertions.*` (`assertEquals`, `assertNull`, `assertTrue`, `assertThrows`, `assertDoesNotThrow`).
 
-### 13. `com/ghostfix/ingest/TraceJsonParserTest.java`
+### 15. `com/ghostfix/ingest/TraceJsonParserTest.java`
 Hand-written unit tests for `TraceJsonParser` covering gzip-compressed JSON, corrupt gzip (`assertThrows(IOException.class, ...)`), missing fields staying `null` rather than `0`, `null` index-8 aircraft objects, `"ground"` altitude leaving numeric altitude `null`, and out-of-order timestamps being sorted stably (including when `"trace"` appears before `"timestamp"`).
 
-### 14. `com/ghostfix/ingest/SplitTarTraceReaderTest.java`
+### 16. `com/ghostfix/ingest/SplitTarTraceReaderTest.java`
 Builds a small multi-entry tar archive in memory using `TarArchiveOutputStream`, cuts its raw bytes right through the middle of a gzipped trace entry into two files (`fixture.tar.aa` and `fixture.tar.ab` inside a JUnit `@TempDir`, like pytest's `tmp_path`), and verifies that `SplitTarTraceReader` seamlessly streams the boundary-spanning record, skips non-trace files, and survives a corrupt gzip member.
 
-### 15. `com/ghostfix/ingest/RegionStatsCollectorTest.java`
+### 17. `com/ghostfix/ingest/RegionStatsCollectorTest.java`
 Unit tests for per-point region filtering, ground/stale separation, direct vs. ≤60 s carried-forward `nic`, MLAT isolation, single degraded GPS quality (`nic >= 7 → nic = 0`), and sustained degraded GPS quality (≥3 consecutive `nic = 0` spanning ≥60 s).
 
-### 16. `com/ghostfix/detect/PositionJumpDetectorTest.java`
+### 18. `com/ghostfix/detect/PositionJumpDetectorTest.java`
 Eleven unit tests for `PositionJumpDetector`, all run automatically by `./mvnw test`:
 1. `normalFlightProducesNoCandidates`
 2. `impossibleJumpProducesCandidate`
@@ -134,5 +143,8 @@ Eleven unit tests for `PositionJumpDetector`, all run automatically by `./mvnw t
 10. `missingGroundSpeedWithImpossibleJumpIsStillFlagged`
 11. `duplicateTimestampsWithDifferentPositionsDoNotThrowOrDivideByZero`
 
-### 17. `com/ghostfix/detect/PositionJumpSweepTest.java`
+### 19. `com/ghostfix/detect/PositionJumpSweepTest.java`
 Unit test verifying that `PositionJumpSweep` assigns candidates by their own position (including jumps from outside a region into a region), produces monotonic sensitivity counts across `0.5, 1.0, 2.0, 5.0 km`, tracks sustained `nic = 0` overlap, and writes the CSV sample with empty cells for missing `ground_speed`/`nic` and a blank `my_verdict` column.
+
+### 20. `com/ghostfix/detect/StopDAnalyzerTest.java`
+Unit tests verifying that `StopDAnalyzer` handles long-gap landing-speed cases across max-gap limits and higher-of-previous/current speed, and accurately counts `14.6316°N, 97.9064°E` cluster points, last-seen direct `nic`, and default `1 km` detector overlap.
